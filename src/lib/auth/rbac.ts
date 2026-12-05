@@ -98,6 +98,7 @@ export interface AuthContext {
   organizationName: string;
   role: Role;
   roleLabel: string;
+  permissions?: Permission[];
   authMode: "supabase" | "local-session";
   dataSource: "database" | "local-seeded-fallback";
   memberships: Array<{
@@ -262,6 +263,7 @@ export async function resolveAuthContext(
       organizationName: activeMembership.organization.name,
       role: activeMembership.role,
       roleLabel: ROLE_DISPLAY_LABEL[activeMembership.role],
+      permissions: Array.from(ROLE_PERMISSIONS[activeMembership.role] ?? []),
       authMode,
       dataSource: "database",
       memberships: dbUser.memberships.map((m) => ({
@@ -305,6 +307,7 @@ export async function resolveAuthContext(
     organizationName: org?.name ?? activeMembership.organizationId,
     role: activeMembership.role,
     roleLabel: ROLE_DISPLAY_LABEL[activeMembership.role],
+    permissions: Array.from(ROLE_PERMISSIONS[activeMembership.role] ?? []),
     authMode,
     dataSource: "local-seeded-fallback",
     memberships: memUser.memberships.map((m) => {

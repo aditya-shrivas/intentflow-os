@@ -198,4 +198,49 @@ Last Updated: 2026-12-04
 - Ready for **GitHub -> Vercel + Supabase + Gemini** deployment via [docs/DEPLOYMENT.md](DEPLOYMENT.md) (`npx prisma generate && npx next build --webpack`) after rotating previously exposed template credentials.
 - Simulated payments/PO submissions and in-app notifications remain intentionally bounded; live multi-step serverless calls on Vercel free tiers should leverage PostgreSQL checkpoints/Resume or local demo execution if latency exceeds serverless timeouts.
 
+---
+
+## Phase 8: Universal Intent Intelligence & Proactive Navigation (`advanced-enhancements` branch) — COMPLETED
+
+### Completed Functionality
+1. **Global AI Command Palette & Context (`src/components/layout/command-palette.tsx`, `src/lib/navigation.ts`, `src/lib/auth/rbac.ts`, `src/store/use-app-store.ts`, `src/app/(app)/payments/page.tsx`)**:
+   - Enhanced the `Ctrl+K` / `Cmd+K` / header / mobile-triggered Command Palette with two distinct modes: **Quick Navigation (No AI)** (filters strictly to authorized routes via `getAuthorizedNavRoutes(session?.permissions)`) and **AI Objective**.
+   - Captures live context (`currentRoute`, `activeFilters` synced from `/payments`, `selectedRecordIds` from `/inventory`, `lastIntentId`, `activeWorkflowId`, `preferredLanguage`), fetches tenant-scoped `/api/intents` & `/api/workflows` with reuse/open actions, supports inline intent review/clarification/planning via the existing intent engine without auto-executing privileged operations, and preserves Escape/Arrow-key navigation & focus management.
+2. **Voice-Based Navigation (`src/components/shared/voice-input-control.tsx`)**:
+   - Added accessible Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) input to both the Global Command Palette and `/intent` Command Center.
+   - Requires explicit user interaction, provides Start/Stop/Cancel/Clear controls, language codes (`en-IN`, `hi-IN`, `mr-IN`, `Auto`), live interim transcript, editable final transcript (never auto-submitted), unsupported-browser fallback, and full error handling (`not-allowed`, `no-speech`, `audio-capture`, `network`, `aborted`). Never stores raw audio.
+3. **Multilingual Intent Understanding (`src/lib/intent/intent-engine.ts`, `src/lib/intent/date-resolver.ts`, `src/app/api/intents/interpret/route.ts`, `src/app/(app)/intent/page.tsx`)**:
+   - Extended `StructuredIntentSchema` (`detectedLanguage`, `normalizedEnglishObjective`, `localizedSummary`) and compact Gemini prompt instructions to support English, Hindi, Marathi, and Hinglish while keeping action keys, enums, INR amounts, and permissions canonical.
+   - Added multilingual `Asia/Kolkata` date parsing, INR threshold extraction, selected-product clarification, finance notification matching, and cross-language prompt-injection / payment-deletion blocking.
+4. **Proactive Intelligence Briefing (`src/lib/services/recommendations.service.ts`, `src/app/api/recommendations/route.ts`, `src/components/dashboard/intelligence-briefing.tsx`, `src/app/(app)/dashboard/page.tsx`)**:
+   - Built deterministic, zero-Gemini PostgreSQL rule evaluation across **Payments** (7d failure spike vs baseline, causes, gateways, value), **Inventory** (7d stockouts, critical stock, supplier coverage), **Revenue** (MoM shift & lowest-performing SKUs), **Support** (high/critical priority, unassigned, aging, `slaRemainingHours <= 4`), and **Governance** (pending/expiring approvals, recoverable workflows excluding historical `WF-2059`/`WF-1435`).
+   - Enforces tenant isolation, role-specific visibility (`userAuthorized`), honest insufficient-data notices, and **Review Objective / View Evidence / Open Records / Dismiss / Refresh** controls with zero automatic mutations.
+
+### Relevant Files Added / Modified
+- `src/components/shared/voice-input-control.tsx`, `src/components/layout/command-palette.tsx`
+- `src/components/dashboard/intelligence-briefing.tsx`, `src/app/(app)/dashboard/page.tsx`
+- `src/lib/services/recommendations.service.ts`, `src/app/api/recommendations/route.ts`
+- `src/lib/intent/intent-engine.ts`, `src/lib/intent/date-resolver.ts`, `src/app/api/intents/interpret/route.ts`
+- `src/lib/navigation.ts`, `src/lib/auth/rbac.ts`, `src/store/use-app-store.ts`, `src/app/(app)/intent/page.tsx`, `src/app/(app)/payments/page.tsx`
+- `tests/phase8-intelligence-voice-multilingual.test.ts`
+
+### Verification Results (After Final Phase 8 Edits)
+- `npx tsc --noEmit`: **PASS** (`0` errors).
+- `npm run lint`: **PASS** (`0` errors, `0` warnings).
+- `npm test` (Vitest): **PASS** — **47 passed | 2 skipped (49 total across 9 files)**:
+  - Phase 2 (`6/6`), Phase 3 (`5/5`), Phase 4 (`5/5`), Phase 5 (`10/10`), Phase 6 (`8/8`), Phase 7 (`6/6`), Phase 8 (`7/7` using mocked Gemini provider + live PostgreSQL).
+  - Live Gemini suites (`tests/phase3-live-gemini.test.ts`, `tests/phase4-live-gemini.test.ts`): **SKIPPED** (`RUN_LIVE_GEMINI=1` not set).
+- `npx next build --webpack`: **PASS** (`55/55` static/dynamic routes compiled cleanly).
+- Real browser microphone dictation & headless Playwright UI E2E: **NOT TESTED** in automated CLI (`Web Speech` helpers + error fallback paths covered by unit tests).
+
+### Limitations & Browser Speech Notes
+- Browser voice dictation relies on vendor-provided `SpeechRecognition`/`webkitSpeechRecognition` (supported in Chrome/Edge/Safari with active internet connectivity to the browser vendor's speech endpoint). Unsupported browsers automatically keep text input ready.
+- Multilingual Phase 8 unit assertions validated canonical mapping and security guards against mocked Gemini structured outputs; live multilingual Gemini accuracy depends on `GEMINI_API_KEY` quota at runtime.
+
+### Manual Verification Steps
+1. **Command Palette (`Ctrl+K`)**: Press `Ctrl+K` anywhere in the authenticated app, test **Quick Navigation** (`Payments`, `Approvals`), then switch to **AI Objective**, pick a recent intent (`Reuse`) or type `"Now show only failed payments above ₹5,000."`, review the parsed intent, and click **Plan & Review in Studio**.
+2. **Voice + Multilingual (`/intent` or Palette)**: Select `Hindi (hi-IN)` or `Marathi (mr-IN)`, click **Speak Objective** (or pick a Hindi/Marathi/Hinglish pill), verify editable transcript before clicking **Interpret Intent**, and confirm restricted deletes (`"सभी असफल भुगतान हटाएं।"`) are blocked (`BLOCKED`).
+3. **Proactive Briefing (`/dashboard`)**: Inspect severity badges, expand **View Evidence**, click **Review Objective** to prefill `/intent` safely, and verify viewer/role scoping.
+
+
 

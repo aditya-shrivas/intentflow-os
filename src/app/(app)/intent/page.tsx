@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { VoiceInputControl } from "@/components/shared/voice-input-control";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +63,18 @@ const SUGGESTED_OBJECTIVES = [
     label: "Ambiguous Prompt",
     prompt: "Fix the issues and prepare something for the team.",
   },
+  {
+    label: "Hindi (Failed Payments)",
+    prompt: "पिछले सात दिनों के असफल भुगतानों का विश्लेषण करो और एक रिपोर्ट बनाओ।",
+  },
+  {
+    label: "Marathi (Failed Payments)",
+    prompt: "मागील सात दिवसांतील अयशस्वी पेमेंटचे विश्लेषण करा आणि अहवाल तयार करा.",
+  },
+  {
+    label: "Hinglish (Failed Payments)",
+    prompt: "Last seven days ke failed payments analyze karo aur report generate karo.",
+  },
 ];
 
 export default function IntentCommandCenterPage() {
@@ -73,6 +86,8 @@ export default function IntentCommandCenterPage() {
   const lastIntentId = useAppStore((s) => s.lastIntentId);
   const setLastIntentId = useAppStore((s) => s.setLastIntentId);
   const setActiveWorkflowId = useAppStore((s) => s.setActiveWorkflowId);
+  const preferredLanguage = useAppStore((s) => s.preferredLanguage);
+  const setPreferredLanguage = useAppStore((s) => s.setPreferredLanguage);
   const session = useAppStore((s) => s.session);
 
   const [interpreting, setInterpreting] = useState(false);
@@ -108,6 +123,7 @@ export default function IntentCommandCenterPage() {
         body: JSON.stringify({
           objective: objectiveText,
           clarificationResponse: clarificationText,
+          language: preferredLanguage,
           clientContext: {
             currentRoute: "/intent",
             selectedRecordIds: selectedInventoryIds,
@@ -257,12 +273,20 @@ export default function IntentCommandCenterPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="space-y-3">
+            <VoiceInputControl
+              transcript={prompt}
+              onTranscriptChange={setPrompt}
+              language={preferredLanguage}
+              onLanguageChange={setPreferredLanguage}
+              disabled={interpreting}
+            />
             <textarea
               rows={3}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={interpreting}
-              placeholder="Express an enterprise objective (e.g., Analyze failed payments from the last seven days)..."
+              aria-label="Natural language objective input"
+              placeholder="Express an enterprise objective in English, Hindi, Marathi, or Hinglish..."
               className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -366,6 +390,9 @@ export default function IntentCommandCenterPage() {
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="font-mono text-[10px]">
+                    {(result.structuredIntent.detectedLanguage ?? "en").toUpperCase()}
+                  </Badge>
                   <Badge variant="violet">
                     {Math.round(result.structuredIntent.confidence * 100)}% conf
                   </Badge>
@@ -373,6 +400,19 @@ export default function IntentCommandCenterPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
+                {result.structuredIntent.normalizedEnglishObjective && (
+                  <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-main)] p-2.5 text-[11px]">
+                    <span className="text-[var(--text-secondary)]">Normalized English: </span>
+                    <span className="font-medium text-[var(--text-primary)]">
+                      {result.structuredIntent.normalizedEnglishObjective}
+                    </span>
+                    {result.structuredIntent.localizedSummary && (
+                      <div className="mt-1 text-[var(--text-secondary)]">
+                        Summary: {result.structuredIntent.localizedSummary}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-main)] p-2.5">
                     <div className="text-[10px] uppercase text-[var(--text-secondary)]">

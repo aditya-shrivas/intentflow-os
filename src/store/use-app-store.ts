@@ -18,6 +18,8 @@ export interface InspectorStep {
   note?: string;
 }
 
+export type PreferredIntentLanguage = "auto" | "en" | "hi" | "mr";
+
 export interface ClientSession {
   userId: string;
   email: string;
@@ -26,6 +28,7 @@ export interface ClientSession {
   organizationName: string;
   role: string;
   roleLabel: AppRole;
+  permissions?: string[];
   authMode: "supabase" | "local-session";
   dataSource: "database" | "local-seeded-fallback";
   memberships: Array<{
@@ -74,6 +77,9 @@ interface AppState {
 
   activeWorkflowId: string | null;
   setActiveWorkflowId: (id: string | null) => void;
+
+  preferredLanguage: PreferredIntentLanguage;
+  setPreferredLanguage: (lang: PreferredIntentLanguage) => void;
 
   inspectorRunTitle: string;
   inspectorSteps: InspectorStep[];
@@ -162,6 +168,9 @@ export const useAppStore = create<AppState>((set) => ({
 
   activeWorkflowId: null,
   setActiveWorkflowId: (activeWorkflowId) => set({ activeWorkflowId }),
+
+  preferredLanguage: "auto",
+  setPreferredLanguage: (preferredLanguage) => set({ preferredLanguage }),
 
   inspectorRunTitle: "WF-9042 · Payment Failure Investigation",
   inspectorSteps: DEFAULT_INSPECTOR_STEPS,

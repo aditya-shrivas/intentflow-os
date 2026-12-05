@@ -195,19 +195,39 @@ export function inferRelativeRangeFromText(
   text: string
 ): RelativeRangeToken | null {
   const lower = text.toLowerCase();
-  if (/(next|within|coming)\s+(seven|7)\s+days/.test(lower)) {
+  if (
+    /(next|within|coming)\s+(seven|7)\s+days/.test(lower) ||
+    /(agle|aane\s+wale)\s+(saat|7)\s+din/.test(lower) ||
+    /अगले\s+(?:सात|7)\s+दिन|पुढील\s+(?:सात|7)\s+दिवस/.test(text)
+  ) {
     return "next_7_days";
   }
-  if (/(last|past|trailing)\s+(seven|7)\s+days/.test(lower)) {
+  if (
+    /(last|past|trailing)\s+(seven|7)\s+days/.test(lower) ||
+    /(pichle|pichhle|beete)\s+(saat|7)\s+din/.test(lower) ||
+    /पिछले\s+(?:सात|7)\s+दिन(?:ों)?|मागील\s+(?:सात|7)\s+दिवस(?:ांतील|ांत)?/.test(text)
+  ) {
     return "last_7_days";
   }
-  if (/\blast\s+month\b/.test(lower)) {
+  if (
+    /\blast\s+month\b/.test(lower) ||
+    /\bpichle\s+mahine\b/.test(lower) ||
+    /पिछला\s+महीना|पिछले\s+महीने|मागील\s+महिना|मागील\s+महिन्या/.test(text)
+  ) {
     return "last_month";
   }
-  if (/\bthis\s+month\b/.test(lower)) {
+  if (
+    /\bthis\s+month\b/.test(lower) ||
+    /\bis\s+mahine\b/.test(lower) ||
+    /इस\s+महीने|या\s+महिन्यात/.test(text)
+  ) {
     return "this_month";
   }
-  if (/\btoday\b/.test(lower)) {
+  if (
+    /\btoday\b/.test(lower) ||
+    /\baaj\b/.test(lower) ||
+    /आज(?:चे|चा)?/.test(text)
+  ) {
     return "today";
   }
   return null;

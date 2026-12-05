@@ -20,13 +20,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime, formatPaise } from "@/lib/utils";
+import { useAppStore } from "@/store/use-app-store";
 import type { PaymentDTO, PaymentFailureAnalysis } from "@/lib/services/payments.service";
 
 export default function PaymentsPage() {
   const router = useRouter();
   const [statusTab, setStatusTab] = useState<string>("all");
+  const setActiveFilters = useAppStore((s) => s.setActiveFilters);
   const [policyNotice, setPolicyNotice] = useState<string | null>(null);
   const [generatingReport, setGeneratingReport] = useState(false);
+
+  const handleStatusTabChange = (nextTab: string) => {
+    setStatusTab(nextTab);
+    setActiveFilters(
+      nextTab === "all"
+        ? { windowDays: 7 }
+        : { status: nextTab.toUpperCase(), windowDays: 7 }
+    );
+  };
 
   const { data, loading, error, refetch } = useApiQuery<{
     payments: PaymentDTO[];
@@ -233,7 +244,7 @@ export default function PaymentsPage() {
           (r.failureReason?.toLowerCase().includes(q) ?? false)
         }
         filterSlot={
-          <Tabs value={statusTab} onValueChange={setStatusTab}>
+          <Tabs value={statusTab} onValueChange={handleStatusTabChange}>
             <TabsList>
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="FAILED">Failed</TabsTrigger>

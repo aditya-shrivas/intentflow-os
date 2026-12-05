@@ -16,6 +16,7 @@ const InterpretRequestSchema = z.object({
   objective: z.string().trim().min(2, "Objective must be at least 2 characters.").max(1000),
   clarificationResponse: z.string().trim().max(500).optional(),
   clientContext: ClientContextInputSchema.partial().optional(),
+  language: z.enum(["auto", "en", "hi", "mr"]).optional(),
   model: z.string().trim().max(80).optional(),
 });
 
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
       objective: body.objective,
       clarificationResponse: body.clarificationResponse,
       clientContext: body.clientContext,
+      preferredLanguage: body.language,
       model: body.model,
     });
 

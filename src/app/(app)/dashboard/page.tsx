@@ -27,6 +27,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { IntelligenceBriefing } from "@/components/dashboard/intelligence-briefing";
 import { SUGGESTED_INTENT_COMMANDS } from "@/lib/fixtures/enterprise-data";
 import { formatCompactPaise, formatDateTime, formatNumber, formatPaise } from "@/lib/utils";
 import { useAppStore } from "@/store/use-app-store";
@@ -174,6 +175,8 @@ export default function DashboardPage() {
               </Button>
             </Card>
           </div>
+
+          <IntelligenceBriefing />
 
           <div className="grid gap-4 lg:grid-cols-12">
             <Card className="lg:col-span-6">
