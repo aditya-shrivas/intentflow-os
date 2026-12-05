@@ -180,3 +180,6 @@ Commands must not be hardcoded as exact strings; the intent engine must parse na
 - **Phase 5**: Dynamic UI, security and approvals
 - **Phase 6**: Verification, recovery, audit and advanced features
 - **Phase 7**: Final testing, documentation and deployment preparation
+- **Phase 8**: Universal AI Command Palette (`Ctrl+K`), voice dictation fallback, multilingual understanding (English/Hindi/Marathi/Hinglish), and Proactive Intelligence Briefing
+- **Phase 9**: Read-only What-If Simulation Center (`/simulator`), live workflow execution visualization, read-only Historical Replay, and 7-section AI Explainability
+- **Phase 10**: Governed Visual Workflow Builder MVP (`/workflow-studio`), Playwright browser E2E smoke suite (`e2e/smoke.spec.ts`), final security audit, and hackathon documentation

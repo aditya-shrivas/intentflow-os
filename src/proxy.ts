@@ -18,6 +18,7 @@ const PROTECTED_PREFIXES = [
   "/customers",
   "/tickets",
   "/workflow-studio",
+  "/simulator",
   "/workspace",
   "/reports",
   "/history",

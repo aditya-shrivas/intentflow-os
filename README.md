@@ -38,10 +38,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed subsystem diagrams
 ---
 
 ## Technology Stack
-- **Frontend**: Next.js 16.5.0 (App Router, Webpack build), React 19, TypeScript, Tailwind CSS v4, Shadcn UI primitives, Lucide Icons, React Flow (`@xyflow/react`), Recharts, Zustand
+- **Frontend**: Next.js 16.5.0 (App Router, Turbopack + `@tailwindcss/turbopack`), React 19, TypeScript, Tailwind CSS v4, Shadcn UI primitives, Lucide Icons, React Flow (`@xyflow/react`), Recharts, Zustand
 - **Backend & Data**: Next.js Route Handlers, Prisma ORM 6.19.3, Supabase PostgreSQL, Supabase Auth (`@supabase/ssr`), Zod v4
-- **AI**: Google Gemini API (`@google/genai` server-side only)
-- **Testing**: Vitest (`40` passing integration/hardening checks across `6` test files; `2` optional live-Gemini suites gated by `RUN_LIVE_GEMINI=1`)
+- **AI**: Google Gemini API (`@google/genai` server-side only) with multilingual normalization (English, Hindi, Marathi, Hinglish) and browser `SpeechRecognition` voice dictation fallback
+- **Intelligence & Builder**: Global `Ctrl+K` Command Palette, Proactive Intelligence Briefing, Read-Only What-If Simulator (`/simulator`), Historical Replay + 7-Section Explainability (`/workflow-studio`), and Governed Visual Workflow Builder (`/workflow-studio`)
+- **Testing**: Vitest (`54 passed | 2 skipped` across `11` test files; `2` optional live-Gemini suites gated by `RUN_LIVE_GEMINI=1`) + Playwright Chromium browser smoke suite (`5/5` passing in `e2e/smoke.spec.ts`)
 
 ---
 
@@ -87,7 +88,7 @@ npm run dev
 
 ### Troubleshooting (Windows)
 - **Prisma `EPERM` on `query_engine-windows.dll.node`**: Stop `next dev` and `npx prisma studio` before running `npx prisma generate`.
-- **Next.js build errors without flags**: Use `npx next build --webpack` for production builds.
+- **Next.js production build styling**: Always run `npm run build` (`next build`, which uses `@tailwindcss/turbopack` per `next.config.ts`) before `npm run start`.
 - **Database port issues**: Use `6543` (`?pgbouncer=true`) in `DATABASE_URL` and `5432` in `DIRECT_URL`.
 
 ---
@@ -109,7 +110,8 @@ npm run dev
 ## Known Limitations
 - Financial ledger actions and Purchase Order submissions are **simulated in PostgreSQL** (no live payment gateway or external ERP writes).
 - Notifications are **in-app only** (no external SMTP/SMS integration).
-- Browser UI automation (Playwright) has not been executed in this repository (functionality verified via Vitest integration checks and developer manual testing).
+- Browser voice dictation relies on client Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) and cannot be tested with live microphone audio in headless CI (verified with mocked browser `SpeechRecognition` + Playwright UI checks; typed fallback always supported).
+- Optional live external Gemini API tests (`phase3-live-gemini.test.ts`, `phase4-live-gemini.test.ts`) are skipped when `RUN_LIVE_GEMINI=1` is not enabled.
 
 ---
 

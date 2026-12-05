@@ -1,91 +1,80 @@
-# IntentFlow OS — Phase 7 Final Project Audit Report (`SNH-WD-05`)
+# IntentFlow OS — Final Project Audit Report (`SNH-WD-05`)
 
-**Audit Date**: 2026-12-05  
-**Scope**: Complete WebIntentOS compliance audit, security hardening verification, workflow engine reliability, performance telemetry accuracy, database/build verification, and hackathon readiness.
+**Audit Date**: 2026-12-05 (Phases 1–10 Complete on `advanced-enhancements`)  
+**Scope**: Complete WebIntentOS compliance audit, security hardening verification, Phase 8–10 capabilities (`Ctrl+K` Command Palette, Voice/Multilingual, Proactive Briefing, What-If Simulator, Historical Replay, 7-Section Explainability, Governed Visual Workflow Builder), automated Vitest + Playwright browser testing, database/build verification, and hackathon readiness.
 
 ---
 
-## 1. WebIntentOS Problem Statement Compliance Matrix (24 Core Checks)
+## 1. WebIntentOS Compliance & Phase 8–10 Feature Audit Matrix
 
-| # | Requirement | Implementation Location | Verification Method | Status | Remaining Limitations |
+| # | Capability / Requirement | Implementation Location | Verification Method | Status | Remaining Limitations |
 |---|---|---|---|---|---|
-| 1 | Natural-language objective interpretation | `src/lib/ai/gemini-provider.ts`, `src/lib/intent/intent-engine.ts` | Automated mocked/live-contract Vitest (`phase3-intent-and-registry.test.ts`); `phase4-live-gemini.test.ts` (skipped unless `RUN_LIVE_GEMINI=1`); Dev manual QA | **PASS** | Live Gemini calls require quota/network; optional live specs skipped when `RUN_LIVE_GEMINI!=1` |
-| 2 | Structured intent extraction | `src/lib/intent/intent-engine.ts` (`StructuredIntentSchema`) | Vitest (`phase3-intent-and-registry.test.ts`, `phase4-planning-and-execution.test.ts`) | **PASS** | Template-assisted domain mapping covers enterprise e-commerce ops |
-| 3 | Context-aware objective understanding | `src/lib/intent/context-engine.ts`, `src/lib/intent/date-resolver.ts` | Vitest (`phase3`, `phase4`, `phase5`) | **PASS** | Anchored to configured `BUSINESS_TIMEZONE` (`Asia/Kolkata`) |
-| 4 | Clarification for incomplete / ambiguous objectives | `src/lib/intent/intent-engine.ts` (`CLARIFICATION_REQUIRED`) | Vitest (`phase3-intent-and-registry.test.ts`, `phase4-planning-and-execution.test.ts`) | **PASS** | Ambiguous selection without prior selected records prompts user cleanly |
-| 5 | Multi-operation objective decomposition | `src/lib/intent/intent-engine.ts` (`requestedOperations`), `src/lib/workflow/planner.ts` | Vitest (`phase4-planning-and-execution.test.ts`) | **PASS** | Supports defined compound sequences within registered domains |
-| 6 | Dynamic workflow generation | `src/lib/workflow/planner.ts`, `/api/workflows/plan` | Vitest (`phase4`, `phase5`, `phase6`) | **PASS** | Composes validated step templates from registry capabilities |
-| 7 | Dependency-aware DAG planning | `src/lib/workflow/planner.ts` (`StepDependency`, Kahn cycle validation) | Vitest (`phase4`, `phase5`) | **PASS** | Rejects cycles and unresolved step output references |
-| 8 | Shortest valid workflow optimization (bounded) | `src/lib/workflow/optimizer.ts` (`exact-dijkstra-bounded`, ≤64 states + `dependency-heuristic`) | Vitest (`phase4-planning-and-execution.test.ts`) | **PASS** | Optimal within bounded 64-state search space; falls back to heuristic beyond 64 states |
-| 9 | Permission-aware action selection | `src/lib/auth/rbac.ts`, `src/lib/intent/intent-engine.ts`, `src/lib/workflow/engine.ts` | Vitest (`phase2`, `phase5`) | **PASS** | Server-enforced across 5 PostgreSQL roles (`Viewer`–`Administrator`) |
-| 10 | Actual application navigation | `src/lib/actions/registry.ts` (`navigation.openWorkspace`, `navigation.navigate`), `src/app/(app)/workflow-studio/page.tsx` | Vitest (`phase4`) + React router navigation in UI | **PASS** | Playwright browser E2E automation not executed (`NOT TESTED` via headless browser) |
-| 11 | Actual filter and selection state changes | `navigation.applyFilters`, `navigation.selectRecords`, `src/store/use-app-store.ts` | Vitest (`phase3`, `phase5`) | **PASS** | Browser synchronization runs inside Zustand store on Workflow Studio execution |
-| 12 | Actual backend API and database execution | `src/lib/services/*.ts`, `src/app/api/**`, `prisma/schema.prisma` | Vitest against live Supabase PostgreSQL (`phase2`–`phase7`) | **PASS** | Financial ledger/PO submission actions remain simulated inside PostgreSQL |
-| 13 | Independent outcome verification | `src/lib/actions/registry.ts` (`verify`), `VerificationResult` (`expectedJson`, `observedJson`) | Vitest (`phase3`, `phase4`, `phase5`, `phase6`) | **PASS** | Covers registered actions with PostgreSQL postcondition queries |
-| 14 | Failure classification | `src/lib/workflow/recovery.ts` (`classifyFailure`) | Vitest (`phase6-recovery-audit-perf.test.ts`) | **PASS** | Classifies `RETRYABLE`, `RECOVERABLE`, `CLARIFICATION_REQUIRED`, `AUTHORIZATION_REQUIRED`, `TERMINAL` |
-| 15 | Bounded retries | `src/lib/workflow/engine.ts` (`IDEMPOTENT_RETRY`, jittered backoff), `src/lib/ai/gemini-provider.ts` | Vitest (`phase6`) | **PASS** | Strictly scoped to read-idempotent operations (`maxAttempts = 2`) |
-| 16 | Authorized fallback execution | `src/lib/workflow/recovery.ts` (`executeAuthorizedFallback`, `ledger.*Fallback`) | Vitest (`phase6`, Scenario H) + Dev manual (`WF-6618`) | **PASS** | Implemented for `analytics.*` and `payments.analyzeFailures` |
-| 17 | Safe workflow continuation | `src/lib/workflow/engine.ts` (`executeWorkflow`, `reconcileUncertainWrite`, `staleClaimAgeMs`) | Vitest (`phase4`, `phase5`, `phase6`) | **PASS** | Interrupted steps older than `staleClaimAgeMs` reconcile cleanly without active lock theft |
-| 18 | Persistent checkpoints | `WorkflowCheckpoint` (`__PLAN__`, `${wfId}:${stepKey}`) | Vitest (`phase4`, `phase5`, `phase6`) | **PASS** | Skips already-completed steps deterministically |
-| 19 | Human-in-the-loop approvals | `src/lib/services/approvals.service.ts`, `/approvals`, What-If `/api/approvals/preview` | Vitest (`phase5`) + Dev manual (`WF-9889`) | **PASS** | Dual control enforces separation of duties at `>= ₹5,00,000` |
-| 20 | Dynamic task-specific workspaces | `src/lib/workspace/component-registry.ts`, `workspace-engine.ts`, `/workspace` | Vitest (`phase5`, `phase6`) | **PASS** | 4 structured workspace templates across 17 vetted components |
-| 21 | Complete auditability | `src/lib/services/audit.service.ts` (`redactSensitiveValue`), `/audit` | Vitest (`phase6`) | **PASS** | Redacts credentials/secrets before writing structured `AuditLog` rows |
-| 22 | Actual performance instrumentation | `src/lib/services/performance.service.ts`, `/performance`, `PerformanceMetric` | Vitest (`phase6`, `phase7`) | **PASS** | Separates optimizer estimates from Gemini, Planning, Execution, Verify, Recovery & Approval Wait |
-| 23 | Extensible trusted action registry | `src/lib/services/integrations.service.ts`, `/integrations`, `/api/integrations` | Vitest (`phase6`) | **PASS** | Extensible via vetted parameterized presets (no arbitrary code/SQL) |
-| 24 | Context-aware follow-up objectives | `src/lib/intent/intent-engine.ts`, `context-engine.ts` (`previousIntent`) | Vitest (`phase5`) | **PASS** | Refines filters cleanly within the same verified tenant session |
+| 1 | Natural-language objective interpretation | `src/lib/ai/gemini-provider.ts`, `src/lib/intent/intent-engine.ts` | Mocked/live-contract Vitest (`phase3`, `phase8`); `phase4-live-gemini.test.ts` (`SKIPPED` unless `RUN_LIVE_GEMINI=1`) | **PASS** | Live external Gemini quota tests skipped without `RUN_LIVE_GEMINI=1` |
+| 2 | Structured intent extraction & compound decomposition | `StructuredIntentSchema`, `requestedOperations`, `src/lib/workflow/planner.ts` | Vitest (`phase3`, `phase4`, `phase8`) | **PASS** | Template-assisted domain mapping across registered e-commerce capabilities |
+| 3 | Context-aware & multilingual understanding (EN/HI/MR/Hinglish) | `src/lib/intent/context-engine.ts`, `date-resolver.ts`, `intent-engine.ts` | Vitest (`phase5`, `phase8`) + `Asia/Kolkata` interval checks | **PASS** | Non-English phrasing maps to curated canonical domain schemas |
+| 4 | Clarification for incomplete / ambiguous objectives | `src/lib/intent/intent-engine.ts` (`CLARIFICATION_REQUIRED`) | Vitest (`phase3`, `phase4`, `phase8`) | **PASS** | Ambiguous targets without prior selected records pause safely |
+| 5 | Global AI Command Palette & Voice fallback | `src/components/layout/command-palette.tsx` | Vitest (`phase8`) + Playwright (`smoke.spec.ts` Test 1 & 2, mocked `SpeechRecognition`) | **PASS** | Live OS/hardware microphone hardware capture **NOT TESTED** in headless Chromium |
+| 6 | Proactive Intelligence Briefing (DB-backed) | `src/lib/services/recommendations.service.ts`, `src/components/dashboard/intelligence-briefing.tsx` | Vitest (`phase8`) + Playwright (`smoke.spec.ts` Test 2) | **PASS** | Recommendations depend on current seeded/live tenant tables |
+| 7 | Read-Only What-If Simulation Center & Scenario A/B | `src/lib/services/simulator.service.ts`, `src/app/(app)/simulator/page.tsx` | Vitest (`phase9` zero-mutation assertion) + Playwright (`smoke.spec.ts` Test 3) | **PASS** | Forecast math uses deterministic trailing run-rate model |
+| 8 | Simulation-to-Workflow drift revalidation | `src/app/api/simulator/convert/route.ts` | Vitest (`phase9`: preserves approval, blocks unrequested submit) | **PASS** | Requires Viewer+ exclusion & Manager/Admin permissions for mutating plans |
+| 9 | Dependency-aware DAG & bounded Dijkstra optimizer | `src/lib/workflow/planner.ts`, `src/lib/workflow/optimizer.ts` (`<= 64` states) | Vitest (`phase4`, `phase10`) | **PASS** | Optimal within 64-state bound; deterministic heuristic beyond 64 states |
+| 10 | Governed Visual Workflow Builder MVP | `src/lib/services/workflow-builder.service.ts`, `/api/workflows/builder`, `WorkflowBuilderPanel` | Vitest (`phase10`: RBAC, cycles, injections, 409 concurrency, immutable cloning) + Playwright (`smoke.spec.ts` Test 4) | **PASS** | No raw code/arbitrary nodes; constrained to trusted palette |
+| 11 | Permission-aware RBAC & Tenant Isolation | `src/lib/auth/rbac.ts`, `src/proxy.ts`, `src/lib/auth/session-cookie.ts` | Vitest (`phase2`–`phase10`) + Playwright (`smoke.spec.ts` Test 1 Viewer/redirect) | **PASS** | Dev cookie fallback automatically disabled when `NODE_ENV === "production"` |
+| 12 | Human-in-the-loop approvals & separation of duties | `src/lib/services/approvals.service.ts`, `/approvals` | Vitest (`phase5`) + historical `WF-9889` | **PASS** | Dual control enforced `>= ₹5,00,000`; `purchaseOrders.submit` separated |
+| 13 | Independent outcome verification & PostgreSQL truth | `src/lib/actions/registry.ts`, `VerificationResult` | Vitest (`phase3`–`phase6`) | **PASS** | Financial/ERP settlements remain simulated inside PostgreSQL |
+| 14 | Failure taxonomy, bounded retries & authorized fallback | `src/lib/workflow/recovery.ts`, `engine.ts` | Vitest (`phase6`, Scenario H) + historical `WF-6618` | **PASS** | Automated fallbacks implemented for analytics & payment analysis |
+| 15 | Persistent checkpoints & stale `RUNNING` reconciliation | `WorkflowCheckpoint`, `reconcileUncertainWrite`, `staleClaimAgeMs` | Vitest (`phase4`, `phase6`) | **PASS** | Prevents active-lock stealing while recovering interrupted crashes |
+| 16 | Read-Only Historical Replay & 7-Section Explainability | `src/lib/services/workflow-evidence.service.ts`, `WorkflowReplayPanel`, `WorkflowExplainabilityPanel` | Vitest (`phase9` across `WF-6618`/`WF-9889`/`WF-2059`) + Playwright (`smoke.spec.ts` Test 4) | **PASS** | Read-only reconstruction from persisted snapshots and audit logs |
+| 17 | Dynamic task-specific workspaces & trusted UI registry | `src/lib/workspace/component-registry.ts`, `workspace-engine.ts` | Vitest (`phase5`) | **PASS** | 17 vetted React components; unknown scripts/sources rejected |
+| 18 | Redacted Audit Trail, Reports, Notifications & Perf Lab | `audit.service.ts`, `performance.service.ts`, `integrations.service.ts` | Vitest (`phase6`, `phase7`) | **PASS** | Notifications remain in-app only (no SMTP/webhook push) |
+| 19 | Responsive mobile layout & theme switcher | `src/components/layout/app-shell.tsx`, `src/app/(app)/simulator/page.tsx` | Playwright (`smoke.spec.ts` Test 5 on `390x844` mobile) | **PASS** | Desktop & mobile verified (`<= 8px` horizontal overflow) |
 
 ---
 
-## 2. Security & Secret Hygiene Verification
+## 2. Security & Secret Hygiene Audit (Phase 10 Re-Verification)
 
-- **`.env.example` Remediation**: Replaced earlier example Supabase/PostgreSQL connection strings in `.env.example` with strict placeholders and added `ENABLE_DEMO_SIMULATION="false"`.
-- **Credential Rotation Advisory**: Because `.env.example` previously carried sample project strings prior to Phase 7, rotate the Supabase database password, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `AUTH_SESSION_SECRET` before public Git push or production cutover.
-- **Git Exclusions**: Verified `git ls-files ".env*"` returns empty (`.env*` excluded by `.gitignore`).
-- **Production Authentication Hardening**:
-  - `src/lib/auth/session-cookie.ts`: Fails closed if `NODE_ENV === "production"` lacks a custom 16+ character `AUTH_SESSION_SECRET`.
-  - `src/lib/auth/rbac.ts`, `src/proxy.ts`, `src/app/api/auth/login/route.ts`: Disabled dev seeded/cookie fallback cleanly in production (`isDevAuthFallbackAllowed()` = `NODE_ENV !== "production"`).
-  - `src/app/api/health/route.ts`: Sanitizes raw database errors in production mode.
-- **Ledger & Registry Protections**: Verified `payments.deleteRecord` returns `403 IMMUTABLE_LEDGER_POLICY`, mandatory guardrails cannot be disabled in `/integrations`, prompt-injection patterns return `BLOCKED`, and cross-tenant IDs/workflows return `403`/`null`.
-- **Controlled Recovery Simulation**: Verified `ENABLE_DEMO_SIMULATION` defaults to disabled in production, is `Administrator`-only, restricts targets to read-only analytics actions, and runs single-shot demos without arming the global tenant toggle.
-
----
-
-## 3. Database & Preserved Demonstrations
-
-- **Schema & Migrations (`npx prisma validate`, `npx prisma migrate status`)**: Schema valid; **3 migrations** (`0001_init`, `0002_workflow_statuses`, `0003_phase5_approvals`) applied and up to date on Supabase PostgreSQL. Zero schema resets or truncations performed.
-- **Preserved Records**:
-  - `WF-9889` *(developer-reported manual verification)*: Stockout detection, supplier comparison, 8 supplier-grouped PO drafts, Manager approval, `COMPLETED` without auto-submission.
-  - `WF-6618` *(developer-reported manual verification)*: Scenario H controlled analytics fault, `RECOVERABLE` classification, bounded retry, `ledger.ordersDirectCompareFallback`, real PostgreSQL revenue verification, `COMPLETED`.
-  - `WF-2059`, `WF-1435`, `PO-2026-620`: Historical audit records explicitly preserved untouched in `src/lib/workflow/engine.ts`.
+- **Git Tracking & `.gitignore`**:
+  - `.env*`, `/node_modules`, `/.next/`, `/playwright-report`, `/test-results`, `playwright/.auth`, `*.trace.zip`, and `*.key` are excluded cleanly.
+  - `git status --short` confirms zero tracked `.env*` secrets and zero tracked Playwright artifacts.
+- **`.env.example`**: Verified strictly placeholder-only (`ENABLE_DEMO_SIMULATION="false"`, no database passwords, no Supabase tokens, no real Gemini keys).
+- **Static Security Scan (`src/` + API routes)**:
+  - Verified zero `dangerouslySetInnerHTML`, `eval(`, `new Function(`, or `child_process` sinks anywhere in `src/` (only string/regex detection patterns blocking malicious builder inputs in `src/lib/services/workflow-builder.service.ts`).
+  - Verified every Phase 8–10 API handler (`/api/recommendations`, `/api/simulator`, `/api/simulator/convert`, `/api/workflows/builder`, `/api/workflows/[id]/evidence`) enforces server-side `requireAuthContext` + `organizationId` scoping (`401`/`403`/`404`/`409`).
+  - Verified `src/proxy.ts` enforces auth redirect on all protected routes including `/simulator`.
+- **Immutable History & Ledger Protections**:
+  - `WF-9889`, `WF-6618`, `WF-2059`, `WF-1435`, and `PO-2026-620` remain untouched in PostgreSQL and blocked from in-place builder overwrites (`409 Conflict`).
+  - `payments.deleteRecord` remains permanently blocked (`403`) across English, Hindi, Marathi, Hinglish, Visual Builder, and APIs.
+- **Credential Rotation Reminder**: Rotate any Supabase DB password, Service Role key, Gemini API key, and `AUTH_SESSION_SECRET` prior to public repository exposure or production deployment.
 
 ---
 
-## 4. Verification Summary (Automated vs Manual)
+## 3. Independently Executed Automated Verification (Final Acceptance)
 
-### Independently Executed Automated Checks (After Final Phase 7 Edits)
-- `npx prisma validate`: **PASS**
-- `npx prisma migrate status`: **PASS** (`3 migrations found`, `Database schema is up to date!`)
-- `npx tsc --noEmit`: **PASS** (`0` errors)
-- `npm run lint`: **PASS** (`0` errors, `0` warnings)
-- `npm test` (Vitest): **40 passed | 2 skipped (42 total across 8 files)**
+- `npx prisma validate` (no schema edits since run): **PASS**
+- `npx prisma migrate status` (no schema edits since run): **PASS** (`3 migrations found in prisma/migrations`, `Database schema is up to date!`)
+- `npx tsc --noEmit` (after final `workflow-studio/page.tsx` edit): **PASS** (`0` errors)
+- `npm run lint` (after final `workflow-studio/page.tsx` edit): **PASS** (`0` errors, `0` warnings)
+- `npm test` (`vitest run`, sequential file execution; no server/service/registry changes since run): **PASS — 54 passed | 2 skipped (56 tests across 11 files)**:
   - `tests/phase2-rbac-and-services.test.ts`: **6/6 PASS**
   - `tests/phase3-intent-and-registry.test.ts`: **5/5 PASS**
   - `tests/phase4-planning-and-execution.test.ts`: **5/5 PASS**
   - `tests/phase5-dynamic-security-approvals.test.ts`: **10/10 PASS**
   - `tests/phase6-recovery-audit-perf.test.ts`: **8/8 PASS**
   - `tests/phase7-hardening-and-compliance.test.ts`: **6/6 PASS**
-  - `tests/phase3-live-gemini.test.ts`: **1 SKIPPED** (`RUN_LIVE_GEMINI=1` not set)
-  - `tests/phase4-live-gemini.test.ts`: **1 SKIPPED** (`RUN_LIVE_GEMINI=1` not set)
-- `npx next build --webpack`: **PASS** (`54/54` static & dynamic routes compiled cleanly)
-- Browser UI E2E (Playwright): **NOT TESTED** in automated CI (no Playwright test runner installed).
-
-### Developer-Reported Manual Verification
-- Confirmed end-to-end UI workflows for `WF-9889`, `WF-6618`, Scenario H controlled analytics recovery in `/performance`, and Integration Studio capability management (`27 enabled / 28 registered`) work in the live app.
+  - `tests/phase8-intelligence-voice-multilingual.test.ts`: **7/7 PASS**
+  - `tests/phase9-simulation-replay-explainability.test.ts`: **4/4 PASS**
+  - `tests/phase10-builder-security.test.ts`: **3/3 PASS**
+  - `tests/phase3-live-gemini.test.ts`: **1 SKIPPED** (`RUN_LIVE_GEMINI=1` unset)
+  - `tests/phase4-live-gemini.test.ts`: **1 SKIPPED** (`RUN_LIVE_GEMINI=1` unset)
+- `npm run test:e2e` (`npx playwright test` against `http://localhost:3005`, after final `workflow-studio/page.tsx` edit): **PASS — 5/5 PASSED (46.3s)** in headless Chromium (`e2e/smoke.spec.ts`)
+- `npm run build` (`next build`, Turbopack + `@tailwindcss/turbopack` configured in `next.config.ts`, replacing legacy `--webpack` command in docs): **PASS** (`59/59` static & dynamic routes compiled; generated `.next/static/chunks/15gegsnw7ei7k.css` `[55,658B]` + `44l1w8l12d4mt.css` `[15,990B]`)
+- **Production Browser Styling Smoke Verification (`npm run start -- --port 3006` in Chromium)**: **PASS** — CSS chunks served HTTP `200`, `0` failed static assets, computed Tailwind styles verified (`bodyBg: rgb(9, 13, 22)`, `headerInnerDisplay: flex`, `gridDisplay: grid`, `btnDisplay: flex`, `btnRadius: 6px`), `0px` horizontal overflow across desktop (`1280x800` `/`) and mobile (`390x844` `/login`).
+- **`detachedDraft` Governance Verification**: Confirmed UI-only state inside `WorkflowBuilderPanel` (`key={workflow.id}` resets cleanly on workflow switch), stripping `editingWorkflowId` so historical runs (`WF-9889`, `WF-6618`, `WF-2059`, `WF-1435`) stay untouched while server `validateVisualDraftGraph` & `createOrUpdateVisualDraft` enforce RBAC, Integration Studio policy, PO approval/submission locks, `reports.verify`, and cycle checks identically.
+- Live hardware microphone audio capture & live external Gemini API quota execution: **NOT TESTED** / **SKIPPED**.
 
 ---
 
-## 5. Known Limitations, Blockers & Recommended Demo Order
-
-- **Known Limitations**: Simulated financial transactions and PO submissions; in-app notifications only; vetted-preset registry extension; bounded (≤64 state) Dijkstra optimizer; no Playwright browser suite.
-- **Deployment Readiness & Blockers**: **Ready** for Vercel + Supabase deployment following [DEPLOYMENT.md](DEPLOYMENT.md) once credentials are rotated in the target environment. Watch Vercel serverless execution time limits for multi-step live Gemini + DB runs; local `npm run dev` or `npm run start` works with zero serverless timeout limits.
-- **Recommended Hackathon Demo Order**: Use the timed flow in [DEMO_SCRIPT.md](DEMO_SCRIPT.md): (1) Payment Audit (`/intent` -> `/workflow-studio` -> `/workspace`), (2) Inventory Stockouts + HITL Approval (`/approvals` -> `/purchase-orders`), (3) Scenario H Recovery (`/performance`), (4) Restricted Delete Prevention + Redacted Audit (`/audit`), (5) Measured Telemetry (`/performance`), keeping `WF-9889` and `WF-6618` as backup recorded evidence.
+## 4. Known Limitations, Blockers & Merge/Deployment Readiness
+- **Simulated Financial/ERP Ledger**: Payments ledger writes, PO vendor dispatches, and failure injections run strictly inside PostgreSQL; notifications are in-app only.
+- **Git Merge & Vercel Readiness**: **READY for Git merge & Vercel deployment** (`npx prisma generate && npm run build`) with **zero code blockers**, provided target environment credentials (Supabase DB password, Service Role key, `GEMINI_API_KEY`, 32+ char `AUTH_SESSION_SECRET`, confirmed Supabase Auth users) are populated/rotated cleanly per [DEPLOYMENT.md](DEPLOYMENT.md).
+- **Demo Order**: Follow [DEMO_SCRIPT.md](DEMO_SCRIPT.md) (`5:00` flow covering `Ctrl+K`/Voice/Briefing -> `/simulator` -> Workflow Execution + Explainability + `/workspace` -> `/approvals` + Delete Block -> `WF-6618`/`WF-9889` Historical Replay -> Visual Builder + `/performance`), referencing [JUDGE_QA.md](JUDGE_QA.md) for architecture and safety Q&A.

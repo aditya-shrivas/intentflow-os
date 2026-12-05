@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiQuery } from "@/hooks/use-api-query";
 import {
   AlertTriangle,
   CreditCard,
   FileBarChart2,
+  FlaskConical,
   Lock,
   ShieldAlert,
 } from "lucide-react";
@@ -20,13 +22,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime, formatPaise } from "@/lib/utils";
+import { useAppStore } from "@/store/use-app-store";
 import type { PaymentDTO, PaymentFailureAnalysis } from "@/lib/services/payments.service";
 
 export default function PaymentsPage() {
   const router = useRouter();
   const [statusTab, setStatusTab] = useState<string>("all");
+  const setActiveFilters = useAppStore((s) => s.setActiveFilters);
   const [policyNotice, setPolicyNotice] = useState<string | null>(null);
   const [generatingReport, setGeneratingReport] = useState(false);
+
+  const handleStatusTabChange = (nextTab: string) => {
+    setStatusTab(nextTab);
+    setActiveFilters(
+      nextTab === "all"
+        ? { windowDays: 7 }
+        : { status: nextTab.toUpperCase(), windowDays: 7 }
+    );
+  };
 
   const { data, loading, error, refetch } = useApiQuery<{
     payments: PaymentDTO[];
@@ -155,14 +168,22 @@ export default function PaymentsPage() {
         description="Server-backed simulated Indian gateway ledger (Razorpay, Cashfree, PayU, UPI), 7-day failure analysis, and immutable deletion guards."
         phaseBadge={dataSource === "database" ? "PostgreSQL · Live" : "Seeded API Store"}
         actions={
-          <Button
-            size="sm"
-            onClick={handleGenerateReport}
-            disabled={generatingReport}
-          >
-            <FileBarChart2 className="h-3.5 w-3.5" />
-            {generatingReport ? "Generating..." : "Generate 7d Audit Report"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/simulator?mode=payments">
+                <FlaskConical className="h-3.5 w-3.5" />
+                Simulate Impact
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleGenerateReport}
+              disabled={generatingReport}
+            >
+              <FileBarChart2 className="h-3.5 w-3.5" />
+              {generatingReport ? "Generating..." : "Generate 7d Audit Report"}
+            </Button>
+          </div>
         }
       />
 
@@ -233,7 +254,7 @@ export default function PaymentsPage() {
           (r.failureReason?.toLowerCase().includes(q) ?? false)
         }
         filterSlot={
-          <Tabs value={statusTab} onValueChange={setStatusTab}>
+          <Tabs value={statusTab} onValueChange={handleStatusTabChange}>
             <TabsList>
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="FAILED">Failed</TabsTrigger>
