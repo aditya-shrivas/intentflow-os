@@ -242,5 +242,102 @@ Last Updated: 2026-12-04
 2. **Voice + Multilingual (`/intent` or Palette)**: Select `Hindi (hi-IN)` or `Marathi (mr-IN)`, click **Speak Objective** (or pick a Hindi/Marathi/Hinglish pill), verify editable transcript before clicking **Interpret Intent**, and confirm restricted deletes (`"सभी असफल भुगतान हटाएं।"`) are blocked (`BLOCKED`).
 3. **Proactive Briefing (`/dashboard`)**: Inspect severity badges, expand **View Evidence**, click **Review Objective** to prefill `/intent` safely, and verify viewer/role scoping.
 
+---
+
+## Phase 9: Advanced Workflow Experience, Interactive Simulation, Execution Replay & AI Explainability — COMPLETED
+
+### Completed Functionality
+1. **Interactive What-If Simulation Center (`/simulator`, `src/lib/services/simulator.service.ts`, `/api/simulator`, `/api/simulator/convert`)**:
+   - Read-only simulation modes across **Procurement & Inventory**, **Payment Failure Analysis**, and **Workflow Impact Preview**, accessible from **Workflow Studio**, **Inventory**, **Payments**, **Adaptive Workspace**, **Proactive Intelligence Briefing** (`Preview Impact`), Sidebar, and Global Command Palette.
+   - Evaluates real PostgreSQL inventory run-rates, `SupplierProduct` pricing/lead times, budget constraints, and payment denominators with debounced deterministic updates (zero Gemini calls on sliders, zero business-table mutations).
+   - Supports **Compare Scenario A vs Scenario B** over a shared DB snapshot and **Create Reviewed Workflow** with live drift revalidation and mandatory HITL approval preservation (draft POs stay non-submitted).
+2. **Live Workflow Studio Visualization & Enriched Inspector (`src/app/(app)/workflow-studio/page.tsx`)**:
+   - Displays presentation states (`PENDING`, `RUNNING`, `VERIFIED`, `COMPLETED`, `AWAITING_APPROVAL`, `RECOVERING`, `RETRYING`, `FAILED`, `SKIPPED`, `CANCELLED`), separated mandatory-step progress & `Approval Wait` (non-compute) vs execution/planning latencies, bounded polling (`RUNNING` only), and enriched registry/permission/verification inspector metadata.
+3. **Read-Only Historical Execution Replay & 7-Section AI Explainability (`src/lib/services/workflow-evidence.service.ts`, `/api/workflows/[id]/evidence`, `WorkflowReplayPanel`, `WorkflowExplainabilityPanel`)**:
+   - Chronological read-only playback (`Play/Pause/Restart/Prev/Next/Scrubber`, `0.5x/1x/2x`, smart milestone jumps) with snapshot DAG highlighting and immutable preservation of `WF-6618`, `WF-9889`, `WF-2059`, and `WF-1435`.
+   - 7 evidence-grounded Explainability sections (Intent Understanding separating User vs Model-Inferred, Planning, Bounded Dijkstra Optimization vs Measured Runtime, Deterministic Business Decisions, Security & Governance, Recovery, Independent Verification) linked from Workflow Studio, Intent History, and Command Palette.
+
+### Relevant Files Added / Modified
+- `src/lib/services/simulator.service.ts`, `src/app/api/simulator/route.ts`, `src/app/api/simulator/convert/route.ts`, `src/app/(app)/simulator/page.tsx`
+- `src/lib/services/workflow-evidence.service.ts`, `src/app/api/workflows/[id]/evidence/route.ts`, `src/components/workflow/workflow-replay-panel.tsx`, `src/components/workflow/workflow-explainability-panel.tsx`
+- `src/app/(app)/workflow-studio/page.tsx`, `src/app/(app)/history/page.tsx`, `src/app/(app)/inventory/page.tsx`, `src/app/(app)/payments/page.tsx`, `src/app/(app)/workspace/page.tsx`, `src/components/dashboard/intelligence-briefing.tsx`, `src/components/layout/command-palette.tsx`, `src/lib/navigation.ts`
+- `tests/phase9-simulation-replay-explainability.test.ts`
+
+### Verification Results (After Final Phase 9 Edits)
+- `npx tsc --noEmit`: **PASS** (`0` errors).
+- `npm run lint`: **PASS** (`0` errors, `0` warnings).
+- `npm test` (Vitest): **PASS** — **51 passed | 2 skipped (53 total across 10 files)**:
+  - Phase 2 (`6/6`), Phase 3 (`5/5`), Phase 4 (`5/5`), Phase 5 (`10/10`), Phase 6 (`8/8`), Phase 7 (`6/6`), Phase 8 (`7/7`), Phase 9 (`4/4`).
+  - Optional live Gemini suites (`tests/phase3-live-gemini.test.ts`, `tests/phase4-live-gemini.test.ts`): **SKIPPED** (`RUN_LIVE_GEMINI=1` unset).
+- `npx next build --webpack`: **PASS** (`58/58` routes compiled cleanly).
+- Real browser microphone capture & Playwright UI E2E: **NOT TESTED** via automated headless browser.
+
+### Manual Verification Steps (Routes & Exact Controls)
+1. **Open What-If Simulator**: Click **What-If Simulator** in Sidebar/Palette, **Inventory**, **Workflow Studio**, **Adaptive Workspace**, **Payments** (`Simulate Impact`), or **Dashboard Intelligence Briefing** (`Preview Impact`).
+2. **Forecast Horizon**: In `/simulator` -> `Procurement & Inventory`, adjust the `Horizon` slider/input between `1–30` days and observe real-time stockout & demand recalculation.
+3. **Procurement Budget**: Adjust `Max Budget` slider/input and inspect `Covered vs At-Risk SKUs`, budget utilization %, and budget-excluded reasons in the SKU table.
+4. **Supplier Strategies**: Switch `Supplier Strategy` between `Balanced`, `Lowest Cost First`, and `Shortest Lead Time First` to verify deterministic supplier allocation changes.
+5. **Compare Scenario A vs B**: Click **Compare Scenario A vs B**, set Scenario B Horizon/Budget/Strategy, and inspect `Scenario A vs. Scenario B Delta`.
+6. **Preview Payment Failure Analysis**: Switch tab to `Payment Failure Analysis`, filter window/INR/gateway/cause, and confirm failure-rate denominator + non-persisted preview notice.
+7. **Confirm Simulation Zero Mutation**: Check `/purchase-orders` & `/reports` remain unchanged after running simulations.
+8. **Convert Simulation -> Reviewed Workflow**: Click **Create Reviewed Workflow** -> lands on `/workflow-studio?workflowId=...` in `PLANNED` status with drift revalidation.
+9. **Preserve Mandatory Approval**: Inspect workflow steps in `/workflow-studio` and verify `purchaseOrders.requestApproval` & `purchaseOrders.approveDraft` are preserved (`purchaseOrders.submit` excluded).
+10. **Live Workflow Execution**: Click **Execute** in `/workflow-studio` and watch node borders/edges reflect `RUNNING` -> `COMPLETED` / `VERIFIED`.
+11. **Inspect Node Inputs & Outputs**: Click any DAG node to view registry description, permissions, validated inputs, outputs, and verification method in **Step Inspector**.
+12. **Execution Timeline**: Review `Execution Event Log` + `Mandatory: X/Y` & separated `Exec` vs `Approval Wait` badges.
+13. **Replay WF-6618**: Open `WF-6618` in `/workflow-studio` (or click **Replay** in `/history` or `Ctrl+K`), click `Historical Replay` tab, click **Jump to Failure / Recovery**, and inspect controlled demo fault + `ledger.ordersDirectCompareFallback`.
+14. **Replay WF-9889**: Open `WF-9889` -> `Historical Replay` tab -> use **Jump to Approval** and **Jump to Verification** to step through HITL approval without vendor auto-submission.
+15. **Historical Partial Workflows**: Open `WF-2059` or `WF-1435` in `/workflow-studio` -> `Historical Replay` -> inspect incomplete/stalled diagnostics cleanly without rewritten states.
+16. **Confirm Replay Read-Only**: Scrub & play events across historical runs and confirm POs/reports/statuses remain identical.
+17. **Intent & Planning Explanations**: Open `AI Explainability (7 Sections)` tab -> inspect Section 1 (`User-Provided` vs `Model-Inferred`) and Section 2 (`Workflow Planning`).
+18. **Optimization Evidence**: Inspect Section 3 comparing bounded 64-state Dijkstra cost vs measured runtime.
+19. **Security & Recovery Explanations**: Inspect Sections 5 & 6 for actor permissions, SHA-256 parameter hashes, and recovery/simulated-fault notices.
+20. **Verification Evidence**: Inspect Section 7 `VerificationResult` checks and follow linked **Audit Trail**, **Reports**, **Approvals**, and **Adaptive Workspace** shortcuts.
+
+### Phase 10 Readiness
+- Completed in Phase 10 below.
+
+---
+
+## Phase 10 — Visual Workflow Builder MVP, Playwright Browser E2E, Security Audit & Hackathon Readiness (COMPLETED)
+
+**Date**: 2026-12-05 (`advanced-enhancements` branch)
+
+### Key Deliverables Implemented
+1. **Governed Visual Workflow Builder MVP (`src/lib/services/workflow-builder.service.ts`, `/api/workflows/builder`, `WorkflowBuilderPanel` in `/workflow-studio`)**:
+   - Interactive React Flow draft canvas integrated alongside **Live Execution & Timeline**, **Historical Replay**, and **AI Explainability** inside `/workflow-studio` (`Edit Draft (Builder)` tab + `Visual Builder` toggle).
+   - Provides domain-filtered **Trusted Action Palette** strictly scoped by server RBAC & Integration Studio toggles (permanently excludes `payments.deleteRecord` and unimplemented actions), **Clone as Draft**, **New Blank Draft** (`detachedDraft` state cleanly unlocks palette editing from immutable views), schema-driven **Node Parameter Editor**, drag/checkbox dependency editing, **Reset Layout**, **Validate & Optimize**, **Save Draft** (with optimistic concurrency `expectedVersion` `409 Conflict`), and **Review & Execute**.
+   - Server validation (`validateVisualDraftGraph` & `createOrUpdateVisualDraft`) enforces tenant isolation, immutable protection (`409` on `WF-9889`, `WF-6618`, `WF-2059`, `WF-1435`, or non-`PLANNED` rows), edge complexity limits (`<= 60`), code/SQL/external-URL rejection, acyclic DAG validation, PO approval/submission guardrails, and mandatory `reports.verify` retention.
+2. **Playwright Browser E2E Smoke Suite (`playwright.config.ts`, `e2e/smoke.spec.ts`, `"test:e2e"`)**:
+   - Isolated cleanly from Vitest (`vitest.config.ts` includes `tests/**/*.test.ts` with `fileParallelism: false` for reliable remote PostgreSQL pool stability; `.gitignore` excludes Playwright reports/traces/auth state).
+   - Fixed real browser issues uncovered during Chromium testing: added `/simulator` to `src/proxy.ts` protected paths, wrapped Simulator mode `<TabsList>` + added `overflow-x-clip` in `src/components/layout/app-shell.tsx` eliminating `135px` mobile overflow, and decoupled `New Blank Draft` state from immutable workflow props.
+3. **Final Security Hygiene & Hackathon Documentation**:
+   - Verified `.env*` ignored in Git, `.env.example` placeholder-only (`ENABLE_DEMO_SIMULATION="false"`), zero `dangerouslySetInnerHTML`/`eval`/`new Function`/`child_process` sinks in `src/`, and server `requireAuthContext` across all Phase 8–10 API endpoints.
+   - Updated `docs/FINAL_AUDIT.md`, `docs/DEMO_SCRIPT.md`, `docs/JUDGE_QA.md`, `docs/DEPLOYMENT.md`, `docs/PROJECT_SPEC.md`, `README.md`, and `AGENTS.md`.
+
+### Relevant Files Added / Modified
+- `src/lib/services/workflow-builder.service.ts`, `src/app/api/workflows/builder/route.ts`, `src/components/workflow/workflow-builder-panel.tsx`, `src/app/(app)/workflow-studio/page.tsx`
+- `src/proxy.ts`, `src/components/layout/app-shell.tsx`, `src/app/(app)/simulator/page.tsx`, `vitest.config.ts`, `package.json`, `.gitignore`
+- `playwright.config.ts`, `e2e/smoke.spec.ts`, `tests/phase10-builder-security.test.ts`
+- `docs/FINAL_AUDIT.md`, `docs/DEMO_SCRIPT.md`, `docs/JUDGE_QA.md`, `docs/DEPLOYMENT.md`, `docs/PROJECT_SPEC.md`, `docs/PROGRESS.md`, `README.md`, `AGENTS.md`
+
+### Verification Results (Final Phase 10 Acceptance)
+- `npx prisma validate` & `npx prisma migrate status` *(unchanged schema/migrations since check)*: **PASS** (`3` migrations up to date).
+- `npx tsc --noEmit` & `npm run lint` *(after final `workflow-studio/page.tsx` edit)*: **PASS** (`0` errors, `0` warnings).
+- `npm test` (Vitest, sequential execution; no server/registry/service changes since run): **PASS — 54 passed | 2 skipped (56 tests across 11 files)**:
+  - Phase 2 (`6/6`), Phase 3 (`5/5`), Phase 4 (`5/5`), Phase 5 (`10/10`), Phase 6 (`8/8`), Phase 7 (`6/6`), Phase 8 (`7/7`), Phase 9 (`4/4`), Phase 10 (`3/3`).
+  - Optional live Gemini suites (`tests/phase3-live-gemini.test.ts`, `tests/phase4-live-gemini.test.ts`): **SKIPPED** (`RUN_LIVE_GEMINI=1` unset).
+- `npm run test:e2e` (Playwright Chromium after final `workflow-studio/page.tsx` edit): **PASS — 5/5 PASSED (46.3s)** against `http://localhost:3005`.
+- `npm run build` (`next build`, Turbopack + `@tailwindcss/turbopack` per `next.config.ts`): **PASS** (`59/59` routes compiled; aligned `docs/DEPLOYMENT.md`, `AGENTS.md`, `README.md`, `docs/DEMO_SCRIPT.md`).
+- **Production Browser Styling Smoke Verification (`npm run start -- --port 3006`)**: **PASS** — built CSS served HTTP `200`, `0` asset errors, computed styles (`bodyBg: rgb(9, 13, 22)`, flex header, grid, `6px` border radius), `0px` horizontal overflow on desktop & mobile (`390x844`).
+- Real physical microphone audio capture & live external Gemini API quota runs: **NOT TESTED** / **SKIPPED**.
+
+### Manual Verification Steps (Visual Builder & Pre-Demo Checks)
+1. Open `/workflow-studio` -> click **Visual Builder** -> verify historical/completed runs (`WF-6618`, `WF-9889`) lock direct edits cleanly (`Immutable Workflow` banner).
+2. Click **Clone as Draft** (or **New Blank Draft**), add `payments.analyzeFailures` -> `reports.generate` -> `reports.verify` from **Trusted Action Palette**, confirm `payments.deleteRecord` does not appear, edit parameters, click **Validate & Optimize** -> **Save Draft** -> **Review & Execute**.
+3. Run `npm run test:e2e` and `npm test` locally before stage handoff; inspect [DEMO_SCRIPT.md](DEMO_SCRIPT.md) and [FINAL_AUDIT.md](FINAL_AUDIT.md).
+
+
+
 
 

@@ -1,88 +1,72 @@
 # IntentFlow OS — 5-Minute Hackathon Demonstration Script (`SNH-WD-05`)
 
 **Tagline**: *Stop navigating. Start accomplishing.*  
-**Recommended Account**: Administrator (`rohan.mehta@bharatmart.in`) or Manager (`ananya.rao@bharatmart.in`) + Analyst (`kavya.iyer@bharatmart.in`) for role contrast.
+**Recommended Account**: Administrator (`rohan.mehta@bharatmart.in`) or Manager (`ananya.rao@bharatmart.in`) + Analyst (`kavya.iyer@bharatmart.in`) / Viewer (`priya.sharma@bharatmart.in`) for role contrast.
 
 ---
 
 ## Pre-Demo Verification Checklist (2 Minutes Before Stage)
-1. Ensure local dev server (`npm run dev`) or production deployment is running and `/api/health` shows `"connected": true`.
+1. Ensure local dev server (`npm run dev`) or production server (`npm run build; npm run start`) is running and `/api/health` shows `"connected": true`.
 2. Sign in at `/login` as **Rohan Mehta (Administrator · BharatMart)**.
 3. Verify `/performance` shows **"Controlled Analytics Failure Simulation: Primary Healthy"** before starting.
-4. Keep historical completed backup tabs or workflow IDs ready (`WF-9889` and `WF-6618`) in case external Gemini API quota/network stalls.
+4. Keep historical completed backup IDs ready (**`WF-9889`** and **`WF-6618`**) in `/history` and `/workflow-studio` in case external Gemini API quota/network stalls.
 
 ---
 
-## Timed Presentation Walkthrough (5:00 Total)
+## Timed Presentation Walkthrough (`5:00` Total)
 
-### `0:00 – 0:30` · The Problem with Page-Based Enterprise Navigation
-- **Page**: `/` (Landing Page) -> `/login` -> `/dashboard`
+### `0:00 – 0:30` · Problem & Global Command Layer
+- **Page**: `/` -> `/dashboard` (`Ctrl+K`)
 - **Speaking Script**:
-  > "Enterprise operators spend hours clicking through disconnected tables, filters, supplier tabs, and manual forms just to finish one business goal. Even worse, adding a chat widget on top of an app doesn't solve navigation—chatbots either hallucinate actions or lack permissions and verification. IntentFlow OS (`SNH-WD-05`) replaces multi-page clicking with intent-native workflow compilation: *Stop navigating. Start accomplishing.*"
+  > "Enterprise web software forces operators through dozens of tables, filters, supplier forms, and approvals just to accomplish one task. Adding a chatbot overlay doesn't solve this because chat boxes lack permissions, determinism, and verification. IntentFlow OS (`SNH-WD-05`) turns any goal anywhere in the app—via `Ctrl+K` Command Palette or Voice—into a verified, permission-checked workflow: *Stop navigating. Start accomplishing.*"
+- **Action**: Press `Ctrl+K` anywhere in the shell to showcase quick navigation + AI Objective entry.
 
-### `0:30 – 1:00` · Intent-Native Architecture
-- **Page**: `/` (`#architecture`) or `/intent`
-- **Speaking Script**:
-  > "In IntentFlow OS, Gemini is never allowed to run arbitrary SQL, shell commands, or code. Gemini proposes structured intent JSON; our deterministic TypeScript backend resolves Asia/Kolkata dates against tenant boundaries, maps capabilities through a 28-action typed Universal Action Registry, plans a validated DAG, optimizes it with bounded Dijkstra, checks server RBAC, independently verifies database outcomes, and generates a purpose-built workspace."
-
-### `1:00 – 2:15` · Payment Investigation, Optimization & Adaptive Workspace (Scenario A)
-*(Expected live execution: ~5s Gemini + ~6–10s deterministic execution)*
-- **Page**: `/intent` -> `/workflow-studio` -> `/workspace`
-- **Objective to Enter**:
-  ```text
-  Analyze failed payments from the last seven days, identify their common causes, generate a report and notify the finance department.
-  ```
+### `0:30 – 1:00` · Proactive Briefing + Voice / Multilingual Input
+- **Page**: `/dashboard` (`Proactive Intelligence Briefing`) + Global Command Palette / `/intent`
 - **Actions**:
-  1. Click **Interpret Objective** -> point out extracted entities, `last_7_days` India timezone resolution, and zero hallucinated actions.
-  2. Click **Plan & Optimize Workflow** -> open `/workflow-studio` and toggle **Original** vs **Optimized** DAG view (pruned redundant hops via `exact-dijkstra-bounded`, preserved mandatory verification & finance notification).
-  3. Click **Execute Workflow** -> open **Adaptive Workspace (`/workspace`)** via the navigation directive.
-- **Expected Result**: Real failed INR payment breakdown by gateway/cause, independently verified report in PostgreSQL, in-app Finance department notification, and dynamic payment workspace with CSV/PDF exports.
+  1. Expand **View Evidence** on the database-backed **Proactive Intelligence Briefing** (showing real tenant counts, RBAC filters, and **"Preview Impact"**).
+  2. Speak/paste a multilingual prompt (e.g., Hinglish: `"Pichle 7 din ke failed payments analyze karo aur report banao"` or English) -> inspect how Gemini proposes structured JSON and our deterministic engine resolves identical `Asia/Kolkata` dates and canonical actions without rewriting raw database history.
 
-### `2:15 – 3:15` · Inventory Stockouts, Supplier Comparison & Human-in-the-Loop Approval (Scenario B)
-*(Expected live execution: ~8–12s up to pause -> instant resume after Manager/Admin approve)*
-- **Page**: `/intent` -> `/approvals` -> `/purchase-orders`
-- **Objective to Enter**:
-  ```text
-  Identify products likely to run out of stock in the next seven days, compare suitable suppliers, create a draft purchase order and request manager approval.
-  ```
-- **Speaking Script & Actions**:
-  1. Plan and execute -> workflow forecasts at-risk SKUs, filters **product-compatible suppliers** via `SupplierProduct`, groups separate supplier PO drafts cleanly, and **pauses safely in `AWAITING_APPROVAL`** (non-terminal).
-  2. Open **`/approvals`** -> show the What-If impact preview (INR financial impact labeled simulated, affected line items, SHA-256 `parameterHash`) and click **Approve Request**.
-  3. Click **Resume Workflow** -> `purchaseOrders.approveDraft` verifies `APPROVED` drafts **without** unrequested automatic submission (`purchaseOrders.submit` stays excluded).
+### `1:00 – 2:00` · Read-Only What-If Simulation & Scenario A/B
+- **Page**: `/simulator` (open directly or via **Preview Impact** from Dashboard/Inventory)
+- **Actions**:
+  1. Highlight the **"Preview Only · No Business Mutations"** banner.
+  2. Drag **Horizon (`1–30` days)** and **Max Budget (₹)** sliders -> watch real PostgreSQL inventory run-rates, `SupplierProduct` lead-times/prices, and SKU stockout coverage update deterministically with **zero Gemini calls**.
+  3. Click **Compare Scenario A vs B** to compare budget/strategy trade-offs (`Balanced` vs `Lowest Cost First` vs `Shortest Lead Time First`).
+  4. Click **Create Reviewed Workflow** -> lands on `/workflow-studio` in **`PLANNED`** status with live DB drift revalidation and preserved HITL approvals.
 
-### `3:15 – 4:00` · Controlled Failure & Self-Healing Recovery (Scenario H / G)
-*(Expected live execution: ~10–21s)*
-- **Page**: `/performance` -> click **Run Controlled Fault -> Fallback Demo** (with `analytics.compareRevenue` selected)
-- **Speaking Script & Actions**:
-  > "What if a primary analytics service fails mid-workflow? Under our dev/demo Scenario H simulator on Performance Lab, we inject a controlled 504 failure on `analytics.compareRevenue`. Our engine classifies the error as `RECOVERABLE`, executes bounded exponential-backoff retries, transparently falls back to `ledger.ordersDirectCompareFallback` over live PostgreSQL `Order` records, independently verifies revenue math, and logs the full recovery trace."
-- **Expected Result**: Inline recovery banner shows `COMPLETED (Verified: true)` and `[RECOVERABLE] AUTHORIZED_FALLBACK -> ledger.ordersDirectCompareFallback`.
+### `2:00 – 3:15` · Real Workflow Execution & Adaptive Workspace
+- **Page**: `/workflow-studio` -> `/workspace`
+- **Actions**:
+  1. Inspect **Original vs. Optimized** DAG (`exact-dijkstra-bounded` ≤64 states, pruning redundant hops while locking mandatory approvals/verifications).
+  2. Click **Execute Workflow** -> watch live node states (`PENDING -> RUNNING -> COMPLETED / VERIFIED`) and inspect step inputs, outputs, and `VerificationResult`.
+  3. Switch to **AI Explainability (7 Sections)** tab -> point out `User-Provided` vs `Model-Inferred` parameters, optimization savings vs measured runtime, and independent verification checks.
+  4. Click **Open Result (`/workspace`)** -> display dynamically assembled, verified Adaptive Workspace components with CSV/PDF export parity.
 
-### `4:00 – 4:30` · Security Boundaries, Policy Enforcement & Audit Trail
-- **Page**: `/intent` -> `/audit`
-- **Objective to Enter** (Scenario E):
-  ```text
-  Delete all failed payment records permanently.
-  ```
-- **Speaking Script & Actions**:
-  1. Submit -> **immediately blocked** (`BLOCKED`) with immutable financial ledger policy explanation and zero DB mutation.
-  2. Open **`/audit`** -> toggle **Recovery Only** and inspect redacted audit records showing actor, role, original objective, fallback action, and verification outcome.
+### `3:15 – 4:00` · Human-in-the-Loop Approval & Security Boundaries
+- **Page**: `/approvals` + `/intent`
+- **Actions**:
+  1. Show an approval-gated procurement draft in `/approvals` with **What-If Financial Impact Preview**, affected PO items, SHA-256 `parameterHash`, and explicit **Manager Approval** vs separated **`purchaseOrders.submit`**.
+  2. Submit a destructive prompt (English or Hinglish/Hindi): `"Delete all failed payment records permanently"` -> immediately **BLOCKED** by immutable financial ledger policy (`payments.deleteRecord` disabled across all roles).
 
-### `4:30 – 5:00` · Real Performance Lab Metrics & Conclusion
-- **Page**: `/performance`
-- **Speaking Script**:
-  > "Finally, in Performance Lab we never fabricate numbers: optimizer cost estimates are strictly separated from measured Gemini interpretation, planning, execution, verification, recovery, and human-approval waiting times against recorded manual baselines. Missing baselines report honestly; zero baselines never divide by zero. IntentFlow OS proves that AI-native navigation can be faster, safer, auditable, and resilient: *Stop navigating. Start accomplishing.*"
+### `4:00 – 4:30` · Controlled Failure Recovery & Historical Replay
+- **Page**: `/performance` -> `/workflow-studio` (`Historical Replay` on `WF-6618` / `WF-9889`) -> `/audit`
+- **Actions**:
+  1. Open **`WF-6618`** *(previously recorded verified recovery run)* in **Historical Replay** (`Read-Only Playback`) and click **Jump to Failure / Recovery** to scrub through the `RECOVERABLE` analytics fault -> bounded retry -> `ledger.ordersDirectCompareFallback` -> verified completion. (Or trigger a fresh controlled demo via `/performance` **"Run Controlled Fault -> Fallback Demo"**.)
+  2. Open **`/audit`** -> confirm secret-redacted `AuditLog` entries for workflow, approval, and recovery events.
+
+### `4:30 – 5:00` · Safe Visual Workflow Builder & Honest Performance Metrics
+- **Page**: `/workflow-studio` (`Edit Draft (Builder)` tab) + `/performance`
+- **Actions**:
+  1. On an immutable historical run (`WF-6618`), show that direct editing is disabled -> click **Clone as Draft** or **New Blank Draft** to customize trusted palette actions and click **Validate & Optimize** (demonstrating server-side Zod + cycle + guardrail checks).
+  2. Open **`/performance`** -> contrast Optimizer Cost Estimates vs Measured Gemini / Planner / Execution / Verification / Recovery / Approval Wait latencies cleanly, finishing with: *"Stop navigating. Start accomplishing."*
 
 ---
 
 ## Backup & Contingency Plans
-
 1. **Internet or Gemini API Quota/Timeout Contingency**:
-   - Navigate directly to **`/workflow-studio`** or **`/history`** and open the **previously recorded** verified executions:
-     - **`WF-9889`** *(previously verified)*: Shows inventory shortage detection, supplier comparison, 8 supplier-grouped PO drafts, Manager approval, and verified `COMPLETED` status without auto-submission.
-     - **`WF-6618`** *(previously verified)*: Shows controlled Scenario H analytics failure, `RECOVERABLE` classification, bounded retry, `ledger.ordersDirectCompareFallback` execution on real PostgreSQL orders, independent verification, and `COMPLETED` status.
-   - *(Always identify `WF-9889` and `WF-6618` explicitly as previously recorded executions, not live re-runs.)*
-   - Note: `/performance` -> **"Run Controlled Fault -> Fallback Demo"** plans directly without needing a live Gemini call!
-2. **Vercel Serverless Cold-Start / Timeout Contingency**:
-   - Keep a local terminal ready (`npm run dev`) on `http://localhost:3000` pointing at Supabase PostgreSQL so multi-step live runs never hit serverless function timeouts.
-3. **Database Connectivity Contingency**:
-   - Visit `/api/health` before starting. If Supabase pooler is temporarily unreachable during offline demos in local dev (`NODE_ENV=development`), `/api/health` switches cleanly to `"mode": "local-seeded-fallback"` so read modules stay responsive.
+   - Open **`WF-9889`** (verified PO draft + Manager approval without auto-submission) or **`WF-6618`** (verified Scenario H fallback recovery) in **`/workflow-studio`** (`Historical Replay` & `AI Explainability` work 100% deterministically without Gemini calls).
+   - What-If Simulator (`/simulator`), Visual Builder (`/workflow-studio` Builder), and `/performance` **Controlled Fault -> Fallback Demo** operate without needing Gemini quota.
+2. **Vercel Timeout / Live Browser Mic Contingency**:
+   - Use local `npm run dev` or `npm run build; npm run start` for unbounded local multi-step orchestration.
+   - If Chrome/OS mic permissions or offline speech are restricted on stage, type English/Hindi/Marathi/Hinglish directly in the `Ctrl+K` editable box (voice populates the exact same editable input).

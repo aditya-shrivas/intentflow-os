@@ -74,9 +74,9 @@ This guide prepares **IntentFlow OS (`SNH-WD-05`)** for deployment using **GitHu
    - **Install Command**: `npm install`
    - **Build Command**:
      ```bash
-     npx prisma generate && npx next build --webpack
+     npx prisma generate && npm run build
      ```
-     *(Notice `--webpack` matches the verified production build configuration.)*
+     *(Runs `next build` via Turbopack with `@tailwindcss/turbopack` configured in `next.config.ts` so Tailwind CSS v4 utility classes compile cleanly for `npm run start` / Vercel.)*
 4. Add every environment variable from Section 2 in **Project Settings -> Environment Variables**.
 5. Click **Deploy** (do not deploy live without verifying Supabase credentials and redirect URLs first).
 
@@ -89,13 +89,32 @@ This guide prepares **IntentFlow OS (`SNH-WD-05`)** for deployment using **GitHu
 3. **Serverless Execution & Continuation Notes**:
    - Vercel Hobby serverless functions typically have short execution timeouts (10–60s depending on plan) whereas multi-step workflows invoking live Gemini + PostgreSQL + retries take several seconds (measured 5–21s in integration runs).
    - IntentFlow OS protects long workflows using persistent PostgreSQL checkpoints (`WorkflowCheckpoint`) and atomic step claims (`PENDING -> RUNNING`). If a serverless invocation times out mid-run, refreshing `/workflow-studio` or clicking **Resume** safely continues remaining steps without duplicating already-checkpointed mutations.
-   - If Gemini hits strict regional latency or rate limits on serverless cold starts during a live presentation, run locally (`npm run dev` or `npx next build --webpack; npm run start`) as an immediate zero-limit alternative.
+   - If Gemini hits strict regional latency or rate limits on serverless cold starts during a live presentation, run locally (`npm run dev` or `npm run build; npm run start`) as an immediate zero-limit alternative.
 
 ---
 
 ## 6. Troubleshooting Deployment Issues
 
-- **Build fails with Turbopack port/CSS errors on Windows or CI**: Ensure build command uses `npx next build --webpack`.
-- **`@prisma/client` missing in Vercel**: Prefix the build command with `npx prisma generate && npx next build --webpack`.
+- **Missing Tailwind utility styles in `npm run start`**: Ensure production builds use `npm run build` (`next build`, Turbopack with `@tailwindcss/turbopack` in `next.config.ts`), not `next build --webpack`.
+- **`@prisma/client` missing in Vercel**: Prefix the build command with `npx prisma generate && npm run build`.
 - **`401` on `/api/auth/login` in production**: Confirm user exists and is **Auto Confirmed** in **Supabase -> Authentication -> Users** and matches a row in PostgreSQL `User` + `OrganizationMembership`.
 - **Database connection timeouts (`P1001`)**: Verify `DATABASE_URL` uses port `6543` with `?pgbouncer=true` and `DIRECT_URL` uses port `5432`.
+
+---
+
+## 7. Automated Test & Playwright Verification (Pre-Release)
+1. **Vitest Integration & Security Regression**:
+   ```powershell
+   npm test
+   ```
+   *(Runs Phases 2–10 suites against PostgreSQL sequentially without pool exhaustion; live Gemini specs run when `RUN_LIVE_GEMINI=1`.)*
+2. **Playwright Chromium Browser Smoke Suite**:
+   ```powershell
+   npm run test:e2e
+   ```
+   *(Runs headless Chromium checks against `http://localhost:3005` covering auth/RBAC, Command Palette + mocked voice, What-If Simulator, Historical Replay + Explainability + Visual Workflow Builder validations, and mobile responsive layout without hardcoding credentials.)*
+3. **Production Build & Styling Verification**:
+   ```powershell
+   npm run build
+   npm run start
+   ```

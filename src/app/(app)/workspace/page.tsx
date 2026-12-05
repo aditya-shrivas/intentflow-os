@@ -196,6 +196,11 @@ function DynamicWorkspaceContent() {
                 </Button>
               </Link>
             )}
+            <Link href="/simulator">
+              <Button size="sm" variant="outline">
+                What-If Simulator
+              </Button>
+            </Link>
             <Link href="/intent">
               <Button size="sm">
                 <Sparkles className="h-3.5 w-3.5" />

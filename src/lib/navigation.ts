@@ -8,6 +8,7 @@ import {
   CheckSquare,
   CreditCard,
   FileText,
+  FlaskConical,
   Gauge,
   HelpCircle,
   History,
@@ -62,6 +63,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
     label: "Intelligence",
     items: [
       { title: "Workflow Studio", href: "/workflow-studio", icon: Workflow, requiredPermission: "dashboard:read" },
+      { title: "What-If Simulator", href: "/simulator", icon: FlaskConical, requiredPermission: "dashboard:read" },
       { title: "Dynamic Workspace", href: "/workspace", icon: PanelsTopLeft, requiredPermission: "dashboard:read" },
       { title: "Reports", href: "/reports", icon: BarChart3, requiredPermission: "reports:read" },
       { title: "Intent History", href: "/history", icon: History, requiredPermission: "dashboard:read" },
@@ -114,6 +116,7 @@ export const ROUTE_TITLES: Record<string, { title: string; group: string }> = {
   "/customers": { title: "Customers", group: "Business Operations" },
   "/tickets": { title: "Support Tickets", group: "Business Operations" },
   "/workflow-studio": { title: "Visual Workflow Studio", group: "Intelligence" },
+  "/simulator": { title: "What-If Simulation Center", group: "Intelligence" },
   "/workspace": { title: "Dynamic Workspace", group: "Intelligence" },
   "/reports": { title: "Reports", group: "Intelligence" },
   "/history": { title: "Intent History", group: "Intelligence" },

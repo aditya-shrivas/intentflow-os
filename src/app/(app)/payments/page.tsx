@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiQuery } from "@/hooks/use-api-query";
 import {
   AlertTriangle,
   CreditCard,
   FileBarChart2,
+  FlaskConical,
   Lock,
   ShieldAlert,
 } from "lucide-react";
@@ -166,14 +168,22 @@ export default function PaymentsPage() {
         description="Server-backed simulated Indian gateway ledger (Razorpay, Cashfree, PayU, UPI), 7-day failure analysis, and immutable deletion guards."
         phaseBadge={dataSource === "database" ? "PostgreSQL · Live" : "Seeded API Store"}
         actions={
-          <Button
-            size="sm"
-            onClick={handleGenerateReport}
-            disabled={generatingReport}
-          >
-            <FileBarChart2 className="h-3.5 w-3.5" />
-            {generatingReport ? "Generating..." : "Generate 7d Audit Report"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/simulator?mode=payments">
+                <FlaskConical className="h-3.5 w-3.5" />
+                Simulate Impact
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleGenerateReport}
+              disabled={generatingReport}
+            >
+              <FileBarChart2 className="h-3.5 w-3.5" />
+              {generatingReport ? "Generating..." : "Generate 7d Audit Report"}
+            </Button>
+          </div>
         }
       />
 

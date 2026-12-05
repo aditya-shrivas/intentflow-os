@@ -19,6 +19,7 @@ import {
   Ban,
   CheckCircle2,
   Cpu,
+  FlaskConical,
   Layers,
   Play,
   RefreshCw,
@@ -32,10 +33,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WorkflowReplayPanel } from "@/components/workflow/workflow-replay-panel";
+import { WorkflowExplainabilityPanel } from "@/components/workflow/workflow-explainability-panel";
+import { WorkflowBuilderPanel } from "@/components/workflow/workflow-builder-panel";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { formatDateTime } from "@/lib/utils";
 import { useAppStore } from "@/store/use-app-store";
 import type { PersistedWorkflowView } from "@/lib/workflow/types";
+import type {
+  ReplayTimelineEvent,
+  StepPresentationState,
+  WorkflowEvidenceBundle,
+} from "@/lib/services/workflow-evidence.service";
 
 interface WorkflowListItem {
   id: string;
@@ -50,11 +59,16 @@ interface WorkflowListItem {
 }
 
 const STATUS_BORDER: Record<string, string> = {
+  VERIFIED: "#22C55E",
   COMPLETED: "#22C55E",
   RUNNING: "#6366F1",
+  AWAITING_APPROVAL: "#F59E0B",
+  RECOVERING: "#F59E0B",
+  RETRYING: "#F59E0B",
   FAILED: "#EF4444",
   BLOCKED: "#EF4444",
   SKIPPED: "#64748B",
+  CANCELLED: "#64748B",
   PENDING: "#263244",
 };
 
@@ -66,6 +80,9 @@ export default function WorkflowStudioPage() {
   const selectedInventoryIds = useAppStore((s) => s.selectedInventoryIds);
   const setInspectorRun = useAppStore((s) => s.setInspectorRun);
 
+  const [studioView, setStudioView] = useState<
+    "live" | "builder" | "replay" | "explainability"
+  >("live");
   const [graphMode, setGraphMode] = useState<"optimized" | "original">("optimized");
   const [objectiveInput, setObjectiveInput] = useState(
     activeIntentPrompt ||
@@ -75,10 +92,24 @@ export default function WorkflowStudioPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [workflow, setWorkflow] = useState<PersistedWorkflowView | null>(null);
+  const [evidence, setEvidence] = useState<WorkflowEvidenceBundle | null>(null);
+  const [activeReplayEvent, setActiveReplayEvent] =
+    useState<ReplayTimelineEvent | null>(null);
 
   const { data: listData, refetch: refetchList } = useApiQuery<{
     workflows: WorkflowListItem[];
   }>("/api/workflows?limit=15");
+
+  const loadEvidenceById = useCallback(async (id: string) => {
+    try {
+      const res = await fetch(`/api/workflows/${id}/evidence`, { cache: "no-store" });
+      if (!res.ok) return;
+      const payload = await res.json();
+      setEvidence((payload.evidence as WorkflowEvidenceBundle) ?? null);
+    } catch {
+      // Evidence loads on demand without blocking primary studio view
+    }
+  }, []);
 
   const loadWorkflowById = useCallback(
     async (id: string) => {
@@ -89,6 +120,7 @@ export default function WorkflowStudioPage() {
         const wf = payload.workflow as PersistedWorkflowView;
         setWorkflow(wf);
         setActiveWorkflowId(wf.id);
+        void loadEvidenceById(wf.id);
         setInspectorRun(
           `${wf.code} · ${wf.title}`,
           wf.steps.map((s) => ({
@@ -111,10 +143,23 @@ export default function WorkflowStudioPage() {
         // Handled cleanly on UI
       }
     },
-    [setActiveWorkflowId, setInspectorRun]
+    [setActiveWorkflowId, setInspectorRun, loadEvidenceById]
   );
 
-  // Resolve initial ?workflowId= or latest workflow cleanly
+  // Resolve initial ?workflowId= or ?tab= cleanly
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab");
+    if (
+      tabParam === "replay" ||
+      tabParam === "explainability" ||
+      tabParam === "builder"
+    ) {
+      const t = setTimeout(() => setStudioView(tabParam), 0);
+      return () => clearTimeout(t);
+    }
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qId = params.get("workflowId");
@@ -129,13 +174,14 @@ export default function WorkflowStudioPage() {
         const wf = payload.workflow as PersistedWorkflowView;
         setWorkflow(wf);
         setActiveWorkflowId(wf.id);
+        void loadEvidenceById(wf.id);
       })
       .catch(() => undefined);
 
     return () => {
       active = false;
     };
-  }, [activeWorkflowId, listData, workflow?.id, setActiveWorkflowId]);
+  }, [activeWorkflowId, listData, workflow?.id, setActiveWorkflowId, loadEvidenceById]);
 
   // Lightweight polling while workflow is actively executing
   useEffect(() => {
@@ -172,6 +218,7 @@ export default function WorkflowStudioPage() {
       setWorkflow(wf);
       setActiveWorkflowId(wf.id);
       setSelectedStepKey(wf.steps[0]?.stepKey ?? null);
+      void loadEvidenceById(wf.id);
       refetchList();
     } finally {
       setBusyAction(null);
@@ -193,6 +240,7 @@ export default function WorkflowStudioPage() {
       }
       const executedWf = payload.workflow as PersistedWorkflowView;
       setWorkflow(executedWf);
+      void loadEvidenceById(executedWf.id);
       // Sync navigation.applyFilters and navigation.selectRecords outputs to live app state
       for (const s of executedWf.steps) {
         if (s.status === "COMPLETED" && s.outputJson) {
@@ -237,6 +285,7 @@ export default function WorkflowStudioPage() {
         return;
       }
       setWorkflow(payload.workflow);
+      void loadEvidenceById(workflow.id);
       refetchList();
     } finally {
       setBusyAction(null);
@@ -269,6 +318,10 @@ export default function WorkflowStudioPage() {
     };
     plan.steps.forEach((s) => calcDepth(s.stepKey));
 
+    const enrichmentByKey = new Map(
+      (evidence?.stepEnrichments ?? []).map((e) => [e.stepKey, e])
+    );
+
     const laneCounts = new Map<number, number>();
     const rfNodes: Node[] = plan.steps.map((step) => {
       const col = depthByKey.get(step.stepKey) ?? 0;
@@ -276,13 +329,20 @@ export default function WorkflowStudioPage() {
       laneCounts.set(col, lane + 1);
 
       const runtime = stepRuntimeMap.get(step.stepKey);
-      const status = runtime?.status ?? "PENDING";
+      const enriched = enrichmentByKey.get(step.stepKey);
+      const replayState: StepPresentationState | undefined =
+        studioView === "replay" && activeReplayEvent
+          ? activeReplayEvent.stepStatesSnapshot[step.stepKey]
+          : undefined;
+      const status = replayState ?? enriched?.presentationState ?? runtime?.status ?? "PENDING";
       const borderColor = STATUS_BORDER[status] ?? "#263244";
-      const isSelected = selectedStepKey === step.stepKey;
+      const isReplayHighlighted =
+        studioView === "replay" && activeReplayEvent?.relatedStepKey === step.stepKey;
+      const isSelected = selectedStepKey === step.stepKey || isReplayHighlighted;
 
       return {
         id: step.stepKey,
-        position: { x: 40 + col * 270, y: 45 + lane * 130 },
+        position: { x: 40 + col * 270, y: 45 + lane * 135 },
         data: {
           label: (
             <div className="text-left space-y-1">
@@ -294,12 +354,18 @@ export default function WorkflowStudioPage() {
                 {step.label}
               </div>
               <div className="flex items-center justify-between text-[10px] text-slate-400">
-                <span>Status: {status}</span>
+                <span>State: {status}</span>
                 <span>
                   Est {step.estimatedCostMs}ms
                   {runtime?.durationMs ? ` · Meas ${runtime.durationMs}ms` : ""}
                 </span>
               </div>
+              {(enriched?.retryAttempts || enriched?.fallbackUsed) && (
+                <div className="text-[10px] font-mono text-amber-300 truncate">
+                  {enriched.retryAttempts ? `Retries: ${enriched.retryAttempts}` : ""}
+                  {enriched.fallbackUsed ? ` · Fallback: ${enriched.fallbackUsed}` : ""}
+                </div>
+              )}
             </div>
           ),
         },
@@ -309,7 +375,7 @@ export default function WorkflowStudioPage() {
           border: `2px solid ${isSelected ? "#8B5CF6" : borderColor}`,
           borderRadius: "8px",
           padding: "10px 12px",
-          width: 235,
+          width: 240,
         },
       };
     });
@@ -318,17 +384,24 @@ export default function WorkflowStudioPage() {
     for (const step of plan.steps) {
       for (const dep of step.dependsOn) {
         const runtime = stepRuntimeMap.get(step.stepKey);
+        const replayState =
+          studioView === "replay" && activeReplayEvent
+            ? activeReplayEvent.stepStatesSnapshot[step.stepKey]
+            : undefined;
+        const edgeState = replayState ?? runtime?.status ?? "PENDING";
         rfEdges.push({
           id: `${dep}->${step.stepKey}`,
           source: dep,
           target: step.stepKey,
-          animated: runtime?.status === "RUNNING" || runtime?.status === "COMPLETED",
+          animated: edgeState === "RUNNING" || edgeState === "RETRYING" || edgeState === "RECOVERING",
           style: {
             stroke:
-              runtime?.status === "COMPLETED"
+              edgeState === "COMPLETED" || edgeState === "VERIFIED"
                 ? "#22C55E"
-                : runtime?.status === "FAILED"
+                : edgeState === "FAILED"
                 ? "#EF4444"
+                : edgeState === "AWAITING_APPROVAL" || edgeState === "RECOVERING"
+                ? "#F59E0B"
                 : "#6366F1",
           },
           markerEnd: { type: MarkerType.ArrowClosed },
@@ -337,13 +410,21 @@ export default function WorkflowStudioPage() {
     }
 
     return { nodes: rfNodes, edges: rfEdges };
-  }, [workflow, graphMode, selectedStepKey]);
+  }, [workflow, graphMode, selectedStepKey, evidence, studioView, activeReplayEvent]);
 
   const inspectedStep = useMemo(() => {
     if (!workflow) return null;
     const key = selectedStepKey ?? workflow.steps[0]?.stepKey;
     return workflow.steps.find((s) => s.stepKey === key) ?? null;
   }, [workflow, selectedStepKey]);
+
+  const inspectedEnrichment = useMemo(() => {
+    if (!evidence || !inspectedStep) return null;
+    return (
+      evidence.stepEnrichments.find((e) => e.stepKey === inspectedStep.stepKey) ??
+      null
+    );
+  }, [evidence, inspectedStep]);
 
   const canExecute =
     workflow &&
@@ -370,33 +451,77 @@ export default function WorkflowStudioPage() {
             : "Live DAG Engine"
         }
         actions={
-          workflow ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {workflow.status === "AWAITING_APPROVAL" && (
-                <Link href="/approvals">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={studioView === "builder" ? "default" : "outline"}
+              onClick={() =>
+                setStudioView((prev) => (prev === "builder" ? "live" : "builder"))
+              }
+            >
+              <Cpu className="h-3.5 w-3.5" />
+              Visual Builder
+            </Button>
+            <Link href="/simulator?mode=workflow_impact">
+              <Button size="sm" variant="outline">
+                <FlaskConical className="h-3.5 w-3.5" />
+                What-If Simulator
+              </Button>
+            </Link>
+            {!workflow && studioView === "builder" && (
+        <WorkflowBuilderPanel
+          workflow={null}
+          onWorkflowUpdated={(wf) => {
+            setWorkflow(wf);
+            setActiveWorkflowId(wf.id);
+            void loadEvidenceById(wf.id);
+            refetchList();
+          }}
+          onExecuteWorkflow={(wfId) => {
+            setStudioView("live");
+            setBusyAction("executing");
+            void fetch(`/api/workflows/${wfId}/execute`, { method: "POST" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((payload) => {
+                if (payload?.workflow) {
+                  setWorkflow(payload.workflow);
+                  void loadEvidenceById(payload.workflow.id);
+                }
+                refetchList();
+              })
+              .finally(() => setBusyAction(null));
+          }}
+        />
+      )}
+
+      {workflow && (
+              <>
+                {workflow.status === "AWAITING_APPROVAL" && (
+                  <Link href="/approvals">
+                    <Button size="sm" variant="outline">
+                      Review in Approval Center
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                )}
+                <Link href={`/workspace?workflowId=${encodeURIComponent(workflow.id)}`}>
                   <Button size="sm" variant="outline">
-                    Review in Approval Center
+                    Adaptive Workspace
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
-              )}
-              <Link href={`/workspace?workflowId=${encodeURIComponent(workflow.id)}`}>
-                <Button size="sm" variant="outline">
-                  Adaptive Workspace
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-              {workflow.navigationDirective?.route && (
-                <Button
-                  size="sm"
-                  onClick={() => router.push(workflow.navigationDirective!.route)}
-                >
-                  Open Result ({workflow.navigationDirective.route})
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-          ) : null
+                {workflow.navigationDirective?.route && (
+                  <Button
+                    size="sm"
+                    onClick={() => router.push(workflow.navigationDirective!.route)}
+                  >
+                    Open Result ({workflow.navigationDirective.route})
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
         }
       />
 
@@ -449,8 +574,73 @@ export default function WorkflowStudioPage() {
         </CardContent>
       </Card>
 
+      {!workflow && studioView === "builder" && (
+        <WorkflowBuilderPanel
+          workflow={null}
+          onWorkflowUpdated={(wf) => {
+            setWorkflow(wf);
+            setActiveWorkflowId(wf.id);
+            void loadEvidenceById(wf.id);
+            refetchList();
+          }}
+          onExecuteWorkflow={(wfId) => {
+            setStudioView("live");
+            setBusyAction("executing");
+            void fetch(`/api/workflows/${wfId}/execute`, { method: "POST" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((payload) => {
+                if (payload?.workflow) {
+                  setWorkflow(payload.workflow);
+                  void loadEvidenceById(payload.workflow.id);
+                }
+                refetchList();
+              })
+              .finally(() => setBusyAction(null));
+          }}
+        />
+      )}
+
       {workflow && (
         <>
+          {/* Studio Mode Selector + Mandatory Progress & Separated Latency Breakdown */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Tabs
+              value={studioView}
+              onValueChange={(v) =>
+                setStudioView(
+                  v as "live" | "builder" | "replay" | "explainability"
+                )
+              }
+            >
+              <TabsList>
+                <TabsTrigger value="live">Live Execution &amp; Timeline</TabsTrigger>
+                <TabsTrigger value="builder">Edit Draft (Builder)</TabsTrigger>
+                <TabsTrigger value="replay">
+                  Historical Replay ({evidence?.replayEvents.length ?? 0})
+                </TabsTrigger>
+                <TabsTrigger value="explainability">
+                  AI Explainability (7 Sections)
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {evidence && (
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                <Badge variant="secondary">
+                  Mandatory: {evidence.progress.completedMandatorySteps}/
+                  {evidence.progress.totalMandatorySteps}
+                </Badge>
+                <Badge variant="secondary">
+                  Exec: {evidence.progress.executionDurationMs}ms
+                </Badge>
+                {evidence.progress.approvalWaitDurationMs > 0 && (
+                  <Badge variant="warning">
+                    Approval Wait: {evidence.progress.approvalWaitDurationMs}ms (non-compute)
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Controls & Optimization Metrics */}
           <div className="grid gap-3 md:grid-cols-4">
             <Card className="p-3.5 space-y-1">
@@ -638,6 +828,44 @@ export default function WorkflowStudioPage() {
               </Card>
             )}
 
+          {studioView === "builder" && (
+            <WorkflowBuilderPanel
+              key={workflow.id}
+              workflow={workflow}
+              onWorkflowUpdated={(wf) => {
+                setWorkflow(wf);
+                setActiveWorkflowId(wf.id);
+                void loadEvidenceById(wf.id);
+                refetchList();
+              }}
+              onExecuteWorkflow={(wfId) => {
+                setStudioView("live");
+                setBusyAction("executing");
+                void fetch(`/api/workflows/${wfId}/execute`, { method: "POST" })
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((payload) => {
+                    if (payload?.workflow) {
+                      setWorkflow(payload.workflow);
+                      void loadEvidenceById(payload.workflow.id);
+                    }
+                    refetchList();
+                  })
+                  .finally(() => setBusyAction(null));
+              }}
+            />
+          )}
+
+          {studioView === "replay" && evidence && (
+            <WorkflowReplayPanel
+              evidence={evidence}
+              onActiveEventChange={setActiveReplayEvent}
+            />
+          )}
+
+          {studioView === "explainability" && evidence && (
+            <WorkflowExplainabilityPanel evidence={evidence} />
+          )}
+
           {/* React Flow DAG Canvas */}
           <Card>
             <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -707,7 +935,34 @@ export default function WorkflowStudioPage() {
                         Est {inspectedStep.estimatedCostMs}ms · Measured{" "}
                         {inspectedStep.durationMs}ms
                       </Badge>
+                      {inspectedEnrichment && (
+                        <Badge variant={inspectedEnrichment.userAuthorized ? "success" : "error"}>
+                          {inspectedEnrichment.userAuthorized ? "Authorized" : "Unauthorized"}
+                        </Badge>
+                      )}
                     </div>
+                    {inspectedEnrichment && (
+                      <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-main)] p-2.5 space-y-1 text-[11px]">
+                        <div className="text-[var(--text-primary)]">
+                          {inspectedEnrichment.registryDescription}
+                        </div>
+                        <div className="text-[var(--text-secondary)]">
+                          Permissions: {inspectedEnrichment.requiredPermissions.join(", ") || "None"} ·
+                          Dependencies: {inspectedEnrichment.dependsOn.join(", ") || "Root step"}
+                        </div>
+                        {(inspectedEnrichment.fallbackUsed ||
+                          inspectedEnrichment.verificationMethod) && (
+                          <div className="font-mono text-[10px] text-emerald-300">
+                            {inspectedEnrichment.verificationMethod
+                              ? `Verify: ${inspectedEnrichment.verificationMethod}`
+                              : ""}
+                            {inspectedEnrichment.fallbackUsed
+                              ? ` · Fallback: ${inspectedEnrichment.fallbackUsed}`
+                              : ""}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     {inspectedStep.errorText && (
                       <div className="rounded border border-red-500/40 bg-red-500/10 p-2.5 text-red-200">
                         {inspectedStep.errorText}

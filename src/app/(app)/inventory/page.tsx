@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { AlertTriangle, Boxes, FilePlus2, GitCompare } from "lucide-react";
+import { AlertTriangle, Boxes, FilePlus2, FlaskConical, GitCompare } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { MetricCard } from "@/components/shared/metric-card";
 import { DataTable, type ColumnDef } from "@/components/shared/data-table";
@@ -157,6 +158,12 @@ export default function InventoryPage() {
         phaseBadge={dataSource === "database" ? "PostgreSQL · Live" : "Seeded API Store"}
         actions={
           <>
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/simulator?mode=procurement">
+                <FlaskConical className="h-3.5 w-3.5" />
+                What-If Simulator
+              </Link>
+            </Button>
             <Button
               size="sm"
               variant="outline"

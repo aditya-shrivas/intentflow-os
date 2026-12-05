@@ -34,9 +34,10 @@ export default function IntentHistoryPage() {
 
   const workflows = data?.workflows ?? [];
 
-  const openInStudio = (id: string) => {
+  const openInStudio = (id: string, tab?: "replay" | "explainability") => {
     setActiveWorkflowId(id);
-    router.push(`/workflow-studio?workflowId=${encodeURIComponent(id)}`);
+    const suffix = tab ? `&tab=${tab}` : "";
+    router.push(`/workflow-studio?workflowId=${encodeURIComponent(id)}${suffix}`);
   };
 
   const columns: ColumnDef<WorkflowHistoryRow>[] = [
@@ -99,15 +100,25 @@ export default function IntentHistoryPage() {
             Resume / Run
           </Button>
         ) : (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 text-[11px]"
-            onClick={() => openInStudio(r.id)}
-          >
-            <Play className="h-3 w-3" />
-            Inspect DAG
-          </Button>
+          <div className="inline-flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 text-[11px]"
+              onClick={() => openInStudio(r.id, "replay")}
+            >
+              <Play className="h-3 w-3" />
+              Replay
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 text-[11px]"
+              onClick={() => openInStudio(r.id, "explainability")}
+            >
+              Explain
+            </Button>
+          </div>
         ),
     },
   ];

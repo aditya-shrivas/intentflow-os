@@ -34,6 +34,6 @@ Always inspect `docs/PROJECT_SPEC.md`, `docs/PROGRESS.md`, and `docs/FINAL_AUDIT
 
 ## 3. Token-Efficient Development & Verification Rules
 1. Search targeted symbols before reading files; read only relevant ranges (`<= 150` lines) rather than scanning whole repositories.
-2. On Windows, run production builds using `npx next build --webpack` (`package.json` + local toolchain verified cleanly with Webpack).
+2. Run production builds using `npm run build` (`next build`, Turbopack with `@tailwindcss/turbopack` configured in `next.config.ts` to emit all Tailwind v4 CSS utility classes cleanly).
 3. Avoid destructive `prisma migrate reset` or re-seeding live databases. Use additive migrations (`npx prisma migrate deploy`).
-4. After edits, verify `npx prisma validate`, `npx tsc --noEmit`, `npm run lint`, targeted Vitest suites, `npm test`, and `npx next build --webpack`, then update `docs/PROGRESS.md` honestly reporting exact PASS/FAIL/SKIPPED/NOT TESTED status.
+4. After edits, verify `npx prisma validate`, `npx tsc --noEmit`, `npm run lint`, targeted Vitest suites, `npm test`, `npm run test:e2e` (Playwright smoke suite when UI/auth flows change), and `npm run build`, then update `docs/PROGRESS.md` honestly reporting exact PASS/FAIL/SKIPPED/NOT TESTED status.

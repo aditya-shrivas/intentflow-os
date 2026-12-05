@@ -245,6 +245,17 @@ export function IntelligenceBriefing() {
                           <ArrowRight className="h-3 w-3" />
                         </Link>
                       </Button>
+                      {(rec.category === "Payments" || rec.category === "Inventory") && (
+                        <Button size="sm" variant="ghost" asChild className="h-7 text-[11px]">
+                          <Link
+                            href={`/simulator?mode=${
+                              rec.category === "Payments" ? "payments" : "procurement"
+                            }`}
+                          >
+                            Preview Impact
+                          </Link>
+                        </Button>
+                      )}
                     </div>
 
                     {rec.userAuthorized ? (

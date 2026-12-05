@@ -92,3 +92,13 @@ stateDiagram-v2
   - Supabase Auth primary authentication with HTTP-only session cookie fallback allowed **only** in dev/test (`NODE_ENV !== "production"`).
   - Sensitive field redaction (`redactSensitiveValue`) on all structured `AuditLog` entries (`src/lib/services/audit.service.ts`).
 - **PostgreSQL Persistence (`prisma/schema.prisma`)**: 28 relational models spanning core ERP entities (`Organization`, `User`, `OrganizationMembership`, `Customer`, `Product`, `Inventory`, `InventoryMovement`, `Order`, `OrderItem`, `Payment`, `Supplier`, `SupplierProduct`, `PurchaseOrder`, `PurchaseOrderItem`, `SupportTicket`, `Report`, `Notification`) and intent/engine tables (`Intent`, `Workflow`, `WorkflowStep`, `StepDependency`, `ActionDefinition`, `Approval`, `VerificationResult`, `AuditLog`, `WorkflowCheckpoint`, `PerformanceMetric`, `Integration`).
+
+---
+
+## 6. Universal Intelligence, Simulation, Replay & Explainability Extensions
+
+- **Command Palette, Voice & Multilingual (`src/components/layout/command-palette.tsx`, `src/components/shared/voice-input-control.tsx`, `src/lib/intent/intent-engine.ts`)**: `Ctrl+K` palette offers zero-AI authorized quick navigation alongside reviewed objective interpretation with Web Speech API (`en-IN`, `hi-IN`, `mr-IN`) and canonical Hindi/Marathi/Hinglish/English intent mapping.
+- **Proactive Intelligence Briefing (`src/lib/services/recommendations.service.ts`, `/api/recommendations`)**: Zero-AI deterministic PostgreSQL rule evaluation across Payments, Inventory, Revenue, Support (`slaRemainingHours`), and Governance without auto-mutation.
+- **What-If Simulation Center (`/simulator`, `src/lib/services/simulator.service.ts`)**: Read-only procurement strategy/budget/lead-time scenario comparison, payment denominator preview, and live-revalidated conversion into reviewed `PLANNED` workflows.
+- **Read-Only Replay & 7-Section Explainability (`src/lib/services/workflow-evidence.service.ts`, `/api/workflows/[id]/evidence`)**: Chronological playback from persisted database logs/verifications/approvals with compressed stepping and evidence-grounded explainability.
+

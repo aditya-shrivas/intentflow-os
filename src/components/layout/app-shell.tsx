@@ -128,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex bg-[var(--bg-main)] text-[var(--text-primary)]">
       <Sidebar />
 
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0 overflow-x-clip">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-main)]/95 px-4 backdrop-blur-sm">
           {/* Left: Mobile toggle + Breadcrumbs */}
           <div className="flex items-center gap-2.5 min-w-0">

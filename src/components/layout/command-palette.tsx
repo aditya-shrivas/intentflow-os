@@ -689,20 +689,46 @@ export function CommandPalette() {
               ) : (
                 <div className="space-y-1">
                   {recentWorkflows.slice(0, 4).map((wf) => (
-                    <button
+                    <div
                       key={wf.id}
-                      type="button"
-                      onClick={() =>
-                        navigateToRoute(`/workflow-studio?workflowId=${encodeURIComponent(wf.id)}`)
-                      }
-                      className="flex w-full items-center justify-between gap-2 rounded border border-[var(--border-subtle)] px-2 py-1.5 text-left text-[11px] hover:border-[var(--accent-primary)] cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded border border-[var(--border-subtle)] px-2 py-1.5 text-[11px] hover:border-[var(--accent-primary)]"
                     >
-                      <span className="truncate">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigateToRoute(`/workflow-studio?workflowId=${encodeURIComponent(wf.id)}`)
+                        }
+                        className="min-w-0 flex-1 truncate text-left cursor-pointer"
+                      >
                         <span className="font-mono text-indigo-400 mr-1.5">{wf.code}</span>
                         <span className="text-[var(--text-primary)]">{wf.title}</span>
-                      </span>
-                      <ArrowRight className="h-3 w-3 shrink-0 text-[var(--text-secondary)]" />
-                    </button>
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateToRoute(
+                              `/workflow-studio?workflowId=${encodeURIComponent(wf.id)}&tab=replay`
+                            )
+                          }
+                          className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-violet-300 hover:bg-violet-500/20 cursor-pointer"
+                        >
+                          Replay
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateToRoute(
+                              `/workflow-studio?workflowId=${encodeURIComponent(wf.id)}&tab=explainability`
+                            )
+                          }
+                          className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-indigo-300 hover:bg-indigo-500/20 cursor-pointer"
+                        >
+                          Explain
+                        </button>
+                        <ArrowRight className="h-3 w-3 text-[var(--text-secondary)]" />
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
